@@ -16,19 +16,19 @@ PROFILE_ACTIONS = {
     "PatientID": "blank",        # Z/D
 }
 
+def apply_profile(dataset, data_element):
+    keyword = data_element.keyword
+    if keyword in X_KEYWORDS:
+        del dataset[data_element.tag]
+    elif keyword in PROFILE_ACTIONS:
+        if PROFILE_ACTIONS[keyword] == "blank":
+            data_element.value = ""
+        elif PROFILE_ACTIONS[keyword] == "remove":
+            del dataset[data_element.tag]
 
 def anonymize_file(input_path, output_path):
     ds = pydicom.dcmread(input_path)
 
-    for keyword in X_KEYWORDS:
-        if keyword in ds:
-            del ds[keyword]
-
-    for keyword, action in PROFILE_ACTIONS.items():
-        if keyword in ds:
-            if action == "blank":
-                ds[keyword].value = ""
-            elif action == "remove":
-                del ds[keyword]
+    ds.walk(apply_profile)
         
     ds.save_as(output_path)

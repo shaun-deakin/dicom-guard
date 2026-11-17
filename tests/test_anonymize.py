@@ -8,6 +8,9 @@ from pydicom.data import get_testdata_file
 
 from dicomguard.anonymize import anonymize_file
 
+from pydicom.dataset import Dataset
+from pydicom.sequence import Sequence
+
 UNCHANGED_KEYWORDS = ["Modality", "Rows", "Columns", "PixelSpacing"]
 REQ002_KEYWORDS = [
     "StudyDate", "SeriesDate", "AcquisitionDate", "ContentDate",
@@ -42,6 +45,15 @@ def make_synthetic_input(tmp_path):
     ds.OperatorsName = "Doe^John"
     ds.OtherPatientNames = "Roe^Jane"
     input_path = tmp_path / "synthetic_input.dcm"
+    ds.save_as(input_path)
+    return input_path
+
+def make_nested_input(tmp_path):
+    ds = pydicom.dcmread(get_testdata_file("CT_small.dcm"))
+    item = Dataset()
+    item.PatientName = "Nested^Patient"
+    ds.ProcedureCodeSequence = Sequence([item])
+    input_path = tmp_path / "nested_input.dcm"
     ds.save_as(input_path)
     return input_path
 
@@ -110,3 +122,20 @@ def test_req006_pixel_data_unchanged(tmp_path):
     # Assert
     pixels_out = pydicom.dcmread(output_path).pixel_array
     assert np.array_equal(pixels_out, pixels_in)
+
+def test_req003_nested_attributes_protected(tmp_path):
+    # Arrange
+    input_path = make_nested_input(tmp_path)
+    output_path = tmp_path / "output.dcm"
+    ds_in = pydicom.dcmread(input_path)
+    assert str(ds_in.ProcedureCodeSequence[0].PatientName) == "Nested^Patient"
+
+    # Act
+    anonymize_file(input_path, output_path)
+
+    # Assert
+    ds_out = pydicom.dcmread(output_path)
+    assert "ProcedureCodeSequence" in ds_out
+    nested_out = ds_out.ProcedureCodeSequence[0]
+    if "PatientName" in nested_out:
+        assert str(nested_out.PatientName) != "Nested^Patient"
