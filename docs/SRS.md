@@ -1,0 +1,37 @@
+REQ-001: The tool shall remove every attribute that the DICOM Basic Application Level Confidentiality Profile marks for removal (action X) from the output file.
+Source: DICOM PS3.15 Annex E, Table E.1-1, Basic Application Level Confidentiality Profile.
+Verification: Input a test file with synthetic values in attributes marked X. After anonymization, none of those attributes exist in the output file.
+
+REQ-002: For every date, time, patient name and patient ID attribute listed in the profile, the tool shall apply the action the profile assigns (remove, replace with an empty value, or replace with a dummy value) so that no original value remains in the output file.
+Source: DICOM PS3.15 Annex E, Table E.1-1, Basic Application Level Confidentiality Profile.
+Verification: Input a test file with synthetic values in the date, time, Patient's Name and Patient ID attributes. After anonymization, each is absent, empty, or different from its original value, and none equals the original.
+
+REQ-003: The tool shall protect attributes that the profile marks for an action when they appear inside sequence items, removing the complete sequence where needed.
+Source: DICOM PS3.15 Annex E.1.1, Step 2, Note 4.
+Verification: Input a test file in which an attribute marked for removal appears inside an item of a sequence. After anonymization, that nested attribute is absent from the output file.
+
+REQ-004: The tool shall leave unchanged every attribute that the profile does not mark for removal, blanking, replacement, or UID remapping.
+Source: DICOM PS3.15 Annex E, Table E.1-1, Basic Application Level Confidentiality Profile.
+Verification: Input a test file containing attributes not marked for any action (for example, Rows, Columns and Modality). After anonymization, each of those attributes has the same value in the output file as in the input file.
+
+REQ-005: The tool shall write anonymized output to a separate file and shall not modify the input file.
+Source: Design rationale: preserve the integrity of the original data.
+Verification: Compute a SHA-256 hash of a test file before running the tool and again after. The two hashes are identical, and the output is a different file path from the input.
+
+REQ-006: The tool shall not alter the pixel data of the input file.
+Source: Design rationale: image quality validation depends on unaltered pixel data.
+Verification: Compare the pixel array of a test file before and after anonymization. The arrays are exactly equal (numpy.array_equal).
+
+REQ-007: The tool shall flag, in its output report, any file whose Burned In Annotation attribute indicates burned-in annotation or is missing, as requiring manual review.
+Source: DICOM PS3.15 Annex E.1.1, Step 2, Note 5, and Section E.3 (Clean Pixel Data Option). Design rationale: use of the Burned In Annotation attribute to flag files for manual review.
+Verification: Input test files with the attribute set to YES, set to NO, and absent. The report flags the YES and absent files and does not flag the NO file.
+
+REQ-008: The tool shall replace each original UID with a new UID consistently, so that all files sharing an original UID share the same replacement UID.
+Source: DICOM PS3.15 Annex E.1.1, Step 2, Note 3.
+Verification: Anonymize two test files from the same study. Their Study Instance UIDs in the output are identical to each other and different from the original.
+
+## Out of scope
+
+The tool does not detect or remove burned-in text in pixel data. It flags files for manual review.
+The tool implements the Basic Application Level Confidentiality Profile only. It does not implement any of the Retain or Clean options (for example, Retain Institution Identity or Clean Pixel Data).
+Patient’s Birth Date is not covered by an automated test because the test input file has no value in it.
