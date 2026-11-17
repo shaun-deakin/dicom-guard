@@ -31,5 +31,4 @@ def anonymize_file(input_path, output_path):
             elif action == "remove":
                 del ds[keyword]
         
-
     ds.save_as(output_path)

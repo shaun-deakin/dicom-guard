@@ -2,6 +2,7 @@ import hashlib
 import shutil
 from pathlib import Path
 import pydicom
+import numpy as np
 
 from pydicom.data import get_testdata_file
 
@@ -94,3 +95,18 @@ def test_req002_attributes_removed_or_changed(tmp_path):
     for keyword in REQ002_KEYWORDS:
         if keyword in ds_out:
             assert ds_out[keyword].value != ds_in[keyword].value
+
+
+def test_req006_pixel_data_unchanged(tmp_path):
+    # Arrange
+    input_path = make_synthetic_input(tmp_path)
+    output_path = tmp_path / "output.dcm"
+    pixels_in = pydicom.dcmread(input_path).pixel_array
+    assert pixels_in.any()    # precondition: image is not all zeros
+
+    # Act
+    anonymize_file(input_path, output_path)
+
+    # Assert
+    pixels_out = pydicom.dcmread(output_path).pixel_array
+    assert np.array_equal(pixels_out, pixels_in)
