@@ -28,7 +28,9 @@ def apply_profile(dataset, data_element):
 
 def anonymize_file(input_path, output_path):
     ds = pydicom.dcmread(input_path)
+    annotation = ds.get("BurnedInAnnotation", "")
 
     ds.walk(apply_profile)
-        
     ds.save_as(output_path)
+
+    return {"manual_review": annotation != "NO"}

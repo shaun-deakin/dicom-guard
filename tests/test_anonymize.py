@@ -2,14 +2,16 @@ import hashlib
 import shutil
 from pathlib import Path
 import pydicom
+from pydicom.dataset import Dataset
+from pydicom.sequence import Sequence
 import numpy as np
+import pytest
 
 from pydicom.data import get_testdata_file
 
 from dicomguard.anonymize import anonymize_file
 
-from pydicom.dataset import Dataset
-from pydicom.sequence import Sequence
+
 
 UNCHANGED_KEYWORDS = ["Modality", "Rows", "Columns", "PixelSpacing"]
 REQ002_KEYWORDS = [
@@ -139,3 +141,26 @@ def test_req003_nested_attributes_protected(tmp_path):
     nested_out = ds_out.ProcedureCodeSequence[0]
     if "PatientName" in nested_out:
         assert str(nested_out.PatientName) != "Nested^Patient"
+
+@pytest.mark.parametrize("annotation, expected", [
+    ("YES", True),
+    ("NO", False),
+    (None, True),     # None means the attribute is absent
+])
+def test_req007_burned_in_flag(tmp_path, annotation, expected):
+    # Arrange
+    ds = pydicom.dcmread(get_testdata_file("CT_small.dcm"))
+    if annotation is None:
+        if "BurnedInAnnotation" in ds:
+            del ds.BurnedInAnnotation
+    else:
+        ds.BurnedInAnnotation = annotation
+    input_path = tmp_path / "input.dcm"
+    ds.save_as(input_path)
+    output_path = tmp_path / "output.dcm"
+
+    # Act
+    report = anonymize_file(input_path, output_path)
+
+    # Assert
+    assert report["manual_review"] == expected
