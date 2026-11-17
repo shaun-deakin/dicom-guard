@@ -6,9 +6,9 @@ REQ-002: For every date, time, patient name and patient ID attribute listed in t
 Source: DICOM PS3.15 Annex E, Table E.1-1, Basic Application Level Confidentiality Profile.
 Verification: Input a test file with synthetic values in the date, time, Patient's Name and Patient ID attributes. After anonymization, each is absent, empty, or different from its original value, and none equals the original.
 
-REQ-003: The tool shall protect attributes that the profile marks for an action when they appear inside sequence items, removing the complete sequence where needed.
-Source: DICOM PS3.15 Annex E.1.1, Step 2, Note 4.
-Verification: Input a test file in which an attribute marked for removal appears inside an item of a sequence. After anonymization, that nested attribute is absent from the output file.
+REQ-003: The tool shall apply the actions in REQ-001 and REQ-002 to every listed attribute wherever it appears, including inside sequence items at any nesting level.
+Source: DICOM PS3.15 2025e, Annex E.1.1 (conformance paragraph preceding Table E.1-1a: listed attributes must be protected or retained whether at the top level or embedded in a sequence item); Note 4 to step 2.
+Verification: Input a test file in which an attribute listed in the profile appears inside an item of a sequence the profile does not itself remove. After anonymization, that nested attribute is absent, empty, or different from its original value.
 
 REQ-004: The tool shall leave unchanged every attribute that the profile does not mark for removal, blanking, replacement, or UID remapping.
 Source: DICOM PS3.15 Annex E, Table E.1-1, Basic Application Level Confidentiality Profile.
