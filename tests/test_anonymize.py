@@ -207,3 +207,22 @@ def test_req008_uids_replaced_consistently(tmp_path):
     # 3. Every UID has changed from the original
     for keyword in UID_KEYWORDS:
         assert getattr(out1_ds, keyword) != getattr(in1, keyword)
+
+def test_req009_file_meta_uid_not_leaked(tmp_path):
+    # Arrange
+    input_path = make_synthetic_input(tmp_path)
+    output_path = tmp_path / "output.dcm"
+    ds_in = pydicom.dcmread(input_path)
+    original_uid = ds_in.SOPInstanceUID
+    assert ds_in.file_meta.MediaStorageSOPInstanceUID == original_uid   # precondition
+
+    # Act
+    anonymize_file(input_path, output_path)
+
+    # Assert
+    ds_out = pydicom.dcmread(output_path)
+    meta_uid = ds_out.file_meta.MediaStorageSOPInstanceUID
+    assert meta_uid != original_uid
+    assert meta_uid == ds_out.SOPInstanceUID
+    for elem in ds_out.file_meta:
+        assert original_uid not in str(elem.value)

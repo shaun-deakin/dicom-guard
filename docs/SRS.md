@@ -30,10 +30,14 @@ REQ-008: For the Study Instance UID, Series Instance UID, SOP Instance UID and F
 Source: DICOM PS3.15 2025e, Annex E.1.1, Step 2, Note 3; action code U in Table E.1-1.
 Verification: Anonymize two test files from the same study that have different SOP Instance UIDs. In the outputs, the Study Instance UIDs are identical to each other and different from the original, and the SOP Instance UIDs differ from each other and from their originals.
 
+REQ-009: The tool shall ensure that no element of the output file's file meta header contains the original SOP Instance UID, and that the Media Storage SOP Instance UID in the header equals the SOP Instance UID in the output dataset.
+Source: DICOM PS3.15 2025e, Annex E.1.1, Step 7 (file meta information must not leak identity); Step 5 (SOP Instance UID must be protected).
+Verification: Anonymize a test file. In the output, the Media Storage SOP Instance UID differs from the original SOP Instance UID and equals the output dataset's SOP Instance UID, and no file meta element contains the original UID.
+
 ## Out of scope
 
 The tool does not detect or remove burned-in text in pixel data. It flags files for manual review.
 The tool implements the Basic Application Level Confidentiality Profile only. It does not implement any of the Retain or Clean options (for example, Retain Institution Identity or Clean Pixel Data).
 Patient’s Birth Date is not covered by an automated test because the test input file has no value in it.
 Where the profile requires a dummy replacement value to keep a file valid (the D fallback in X/D and Z/D codes), the tool does not generate dummy values in this version.
-UID attributes marked U other than the four listed in REQ-008 (for example referenced UIDs and UIDs in the file meta header) are not yet replaced.
+UID attributes marked U other than the four listed in REQ-008 (for example referenced UIDs) are not yet replaced. File meta elements other than the Media Storage SOP Instance UID, and the 128-byte preamble, are not yet replaced.

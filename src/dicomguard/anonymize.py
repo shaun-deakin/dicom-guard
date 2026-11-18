@@ -37,6 +37,10 @@ def anonymize_file(input_path, output_path):
     annotation = ds.get("BurnedInAnnotation", "")
 
     ds.walk(apply_profile)
+
+    if "SOPInstanceUID" in ds and "MediaStorageSOPInstanceUID" in ds.file_meta:
+        ds.file_meta.MediaStorageSOPInstanceUID = ds.SOPInstanceUID
+
     ds.save_as(output_path)
 
     return {"manual_review": annotation != "NO"}
