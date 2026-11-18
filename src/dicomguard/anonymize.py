@@ -34,6 +34,7 @@ def apply_profile(dataset, data_element):
 
 def anonymize_file(input_path, output_path):
     ds = pydicom.dcmread(input_path)
+    ds.remove_private_tags()
     annotation = ds.get("BurnedInAnnotation", "")
 
     ds.walk(apply_profile)

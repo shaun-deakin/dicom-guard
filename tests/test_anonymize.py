@@ -249,3 +249,38 @@ def test_req010_patient_identity_removed_flag(tmp_path, initial):
     assert ds_out.PatientIdentityRemoved == "YES"
     assert "DeidentificationMethod" in ds_out
     assert ds_out.DeidentificationMethod != ""
+
+def private_tags(dataset):
+    found = []
+    def collect(ds, elem):
+        if elem.tag.is_private:
+            found.append(elem.tag)
+    dataset.walk(collect)
+    return found
+
+
+def make_private_input(tmp_path):
+    ds = pydicom.dcmread(get_testdata_file("CT_small.dcm"))
+    item = Dataset()
+    item.add_new(0x00090010, "LO", "TEST_CREATOR")
+    item.add_new(0x00091001, "LO", "secret-nested")
+    ds.ProcedureCodeSequence = Sequence([item])
+    input_path = tmp_path / "private_input.dcm"
+    ds.save_as(input_path)
+    return input_path
+
+
+def test_req011_private_attributes_removed(tmp_path):
+    # Arrange
+    input_path = make_private_input(tmp_path)
+    output_path = tmp_path / "output.dcm"
+    ds_in = pydicom.dcmread(input_path)
+    assert len(private_tags(ds_in)) > 0                          # precondition: private tags exist
+    assert (0x0009, 0x1001) in ds_in.ProcedureCodeSequence[0]    # precondition: one is nested
+
+    # Act
+    anonymize_file(input_path, output_path)
+
+    # Assert
+    ds_out = pydicom.dcmread(output_path)
+    assert len(private_tags(ds_out)) == 0

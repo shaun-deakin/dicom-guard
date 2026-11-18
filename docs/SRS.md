@@ -38,6 +38,10 @@ REQ-010: The tool shall set Patient Identity Removed (0012,0062) to YES in the o
 Source: DICOM PS3.15 2025e, Annex E.1.1, Step 6.
 Verification: Anonymize a test file in which Patient Identity Removed is absent, and another in which it is NO. In each output, Patient Identity Removed is YES and De-identification Method is present and non-empty.
 
+REQ-011: The tool shall remove every private attribute (any element with an odd group number), including those inside sequence items at any nesting level, from the output file.
+Source: DICOM PS3.15 2025e, Table E.1-1, "Private Attributes" (gggg,eeee) with gggg odd, action X; Annex E.1.1 (listed attributes protected at all nesting levels).
+Verification: Input a test file containing private attributes at the top level and inside a sequence item. After anonymization, no element with an odd group number remains anywhere in the output dataset.
+
 ## Out of scope
 
 The tool does not detect or remove burned-in text in pixel data. It flags files for manual review.
