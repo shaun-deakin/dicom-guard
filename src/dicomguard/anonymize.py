@@ -1,5 +1,7 @@
 import pydicom
 
+from pydicom.uid import generate_uid
+
 # Attributes the profile marks X (remove)
 X_KEYWORDS = ["OtherPatientIDsSequence", "OtherPatientNames"]
 
@@ -16,6 +18,8 @@ PROFILE_ACTIONS = {
     "PatientID": "blank",        # Z/D
 }
 
+UID_KEYWORDS = ["StudyInstanceUID", "SeriesInstanceUID", "SOPInstanceUID", "FrameOfReferenceUID"]
+
 def apply_profile(dataset, data_element):
     keyword = data_element.keyword
     if keyword in X_KEYWORDS:
@@ -25,6 +29,8 @@ def apply_profile(dataset, data_element):
             data_element.value = ""
         elif PROFILE_ACTIONS[keyword] == "remove":
             del dataset[data_element.tag]
+    elif keyword in UID_KEYWORDS:
+        data_element.value = generate_uid(entropy_srcs=[data_element.value])
 
 def anonymize_file(input_path, output_path):
     ds = pydicom.dcmread(input_path)

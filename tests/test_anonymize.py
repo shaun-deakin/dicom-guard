@@ -11,14 +11,16 @@ from pydicom.data import get_testdata_file
 
 from dicomguard.anonymize import anonymize_file
 
+from pydicom.uid import generate_uid
 
-
+UID_KEYWORDS = ["StudyInstanceUID", "SeriesInstanceUID", "SOPInstanceUID", "FrameOfReferenceUID"]
 UNCHANGED_KEYWORDS = ["Modality", "Rows", "Columns", "PixelSpacing"]
 REQ002_KEYWORDS = [
     "StudyDate", "SeriesDate", "AcquisitionDate", "ContentDate",
     "StudyTime", "SeriesTime", "AcquisitionTime", "ContentTime",
     "PatientName", "PatientID",
 ]
+
 
 def sha256_of(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -164,3 +166,44 @@ def test_req007_burned_in_flag(tmp_path, annotation, expected):
 
     # Assert
     assert report["manual_review"] == expected
+
+def make_study_pair(tmp_path):
+    ds1 = pydicom.dcmread(get_testdata_file("CT_small.dcm"))
+    ds2 = pydicom.dcmread(get_testdata_file("CT_small.dcm"))
+    ds2.SOPInstanceUID = generate_uid()      # same study, different instance
+    path1 = tmp_path / "in1.dcm"
+    path2 = tmp_path / "in2.dcm"
+    frame_uid = generate_uid()
+    ds1.FrameOfReferenceUID = frame_uid
+    ds2.FrameOfReferenceUID = frame_uid
+    ds1.save_as(path1)
+    ds2.save_as(path2)
+    return path1, path2
+
+def test_req008_uids_replaced_consistently(tmp_path):
+    # Arrange
+    path1, path2 = make_study_pair(tmp_path)
+    out1 = tmp_path / "out1.dcm"
+    out2 = tmp_path / "out2.dcm"
+    in1 = pydicom.dcmread(path1)
+    in2 = pydicom.dcmread(path2)
+    for keyword in UID_KEYWORDS:
+        assert keyword in in1      # precondition: the sample file has each UID
+
+    # Act
+    anonymize_file(path1, out1)
+    anonymize_file(path2, out2)
+
+    # Assert
+    out1_ds = pydicom.dcmread(out1)
+    out2_ds = pydicom.dcmread(out2)
+
+    # 1. Same study stays one study
+    assert out1_ds.StudyInstanceUID == out2_ds.StudyInstanceUID
+
+    # 2. Different instances stay different
+    assert out1_ds.SOPInstanceUID != out2_ds.SOPInstanceUID
+
+    # 3. Every UID has changed from the original
+    for keyword in UID_KEYWORDS:
+        assert getattr(out1_ds, keyword) != getattr(in1, keyword)

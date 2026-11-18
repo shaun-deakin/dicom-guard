@@ -26,9 +26,9 @@ REQ-007: The tool shall flag, in its output report, any file whose Burned In Ann
 Source: DICOM PS3.15 Annex E.1.1, Step 2, Note 5, and Section E.3 (Clean Pixel Data Option). Design rationale: use of the Burned In Annotation attribute to flag files for manual review.
 Verification: Input test files with the attribute set to YES, set to NO, and absent. The report flags the YES and absent files and does not flag the NO file.
 
-REQ-008: The tool shall replace each original UID with a new UID consistently, so that all files sharing an original UID share the same replacement UID.
-Source: DICOM PS3.15 Annex E.1.1, Step 2, Note 3.
-Verification: Anonymize two test files from the same study. Their Study Instance UIDs in the output are identical to each other and different from the original.
+REQ-008: For the Study Instance UID, Series Instance UID, SOP Instance UID and Frame of Reference UID attributes, the tool shall replace each original UID with a new UID such that the same original UID always yields the same replacement, and different original UIDs yield different replacements.
+Source: DICOM PS3.15 2025e, Annex E.1.1, Step 2, Note 3; action code U in Table E.1-1.
+Verification: Anonymize two test files from the same study that have different SOP Instance UIDs. In the outputs, the Study Instance UIDs are identical to each other and different from the original, and the SOP Instance UIDs differ from each other and from their originals.
 
 ## Out of scope
 
