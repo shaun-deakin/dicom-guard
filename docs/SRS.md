@@ -45,3 +45,4 @@ The tool implements the Basic Application Level Confidentiality Profile only. It
 Patient’s Birth Date is not covered by an automated test because the test input file has no value in it.
 Where the profile requires a dummy replacement value to keep a file valid (the D fallback in X/D and Z/D codes), the tool does not generate dummy values in this version.
 UID attributes marked U other than the four listed in REQ-008 (for example referenced UIDs) are not yet replaced. File meta elements other than the Media Storage SOP Instance UID, and the 128-byte preamble, are not yet replaced.
+The tool records the de-identification method as a text string only. It does not encode CID 7050 de-identification method codes.
