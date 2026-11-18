@@ -35,3 +35,5 @@ Verification: Anonymize two test files from the same study that have different S
 The tool does not detect or remove burned-in text in pixel data. It flags files for manual review.
 The tool implements the Basic Application Level Confidentiality Profile only. It does not implement any of the Retain or Clean options (for example, Retain Institution Identity or Clean Pixel Data).
 Patient’s Birth Date is not covered by an automated test because the test input file has no value in it.
+Where the profile requires a dummy replacement value to keep a file valid (the D fallback in X/D and Z/D codes), the tool does not generate dummy values in this version.
+UID attributes marked U other than the four listed in REQ-008 (for example referenced UIDs and UIDs in the file meta header) are not yet replaced.
