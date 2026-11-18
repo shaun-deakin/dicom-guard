@@ -226,3 +226,26 @@ def test_req009_file_meta_uid_not_leaked(tmp_path):
     assert meta_uid == ds_out.SOPInstanceUID
     for elem in ds_out.file_meta:
         assert original_uid not in str(elem.value)
+
+@pytest.mark.parametrize("initial", [None, "NO"])
+def test_req010_patient_identity_removed_flag(tmp_path, initial):
+    # Arrange
+    ds = pydicom.dcmread(get_testdata_file("CT_small.dcm"))
+    if initial is None:
+        if "PatientIdentityRemoved" in ds:
+            del ds.PatientIdentityRemoved
+    else:
+        ds.PatientIdentityRemoved = initial
+    input_path = tmp_path / "input.dcm"
+    ds.save_as(input_path)
+    output_path = tmp_path / "output.dcm"
+
+    # Act
+    anonymize_file(input_path, output_path)
+
+    # Assert
+    ds_out = pydicom.dcmread(output_path)
+    assert "PatientIdentityRemoved" in ds_out
+    assert ds_out.PatientIdentityRemoved == "YES"
+    assert "DeidentificationMethod" in ds_out
+    assert ds_out.DeidentificationMethod != ""

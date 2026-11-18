@@ -41,6 +41,9 @@ def anonymize_file(input_path, output_path):
     if "SOPInstanceUID" in ds and "MediaStorageSOPInstanceUID" in ds.file_meta:
         ds.file_meta.MediaStorageSOPInstanceUID = ds.SOPInstanceUID
 
+    ds.PatientIdentityRemoved = "YES"
+    ds.DeidentificationMethod = "dicom-guard 0.1 PS3.15 Basic Profile"
+
     ds.save_as(output_path)
 
     return {"manual_review": annotation != "NO"}

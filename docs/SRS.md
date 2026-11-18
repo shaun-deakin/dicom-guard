@@ -34,6 +34,10 @@ REQ-009: The tool shall ensure that no element of the output file's file meta he
 Source: DICOM PS3.15 2025e, Annex E.1.1, Step 7 (file meta information must not leak identity); Step 5 (SOP Instance UID must be protected).
 Verification: Anonymize a test file. In the output, the Media Storage SOP Instance UID differs from the original SOP Instance UID and equals the output dataset's SOP Instance UID, and no file meta element contains the original UID.
 
+REQ-010: The tool shall set Patient Identity Removed (0012,0062) to YES in the output file and shall record a text description of the de-identification method in De-identification Method (0012,0063).
+Source: DICOM PS3.15 2025e, Annex E.1.1, Step 6.
+Verification: Anonymize a test file in which Patient Identity Removed is absent, and another in which it is NO. In each output, Patient Identity Removed is YES and De-identification Method is present and non-empty.
+
 ## Out of scope
 
 The tool does not detect or remove burned-in text in pixel data. It flags files for manual review.
