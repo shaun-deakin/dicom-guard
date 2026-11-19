@@ -54,11 +54,17 @@ REQ-014: The tool shall provide a command-line interface, run as `python -m dico
 Source: Design rationale: a batch tool needs a scriptable interface, a persistent record of each run, and an exit status that automated pipelines can act on.
 Verification: Run the interface on a folder of valid files and on a folder that also contains an unreadable .dcm file. In both runs report.json exists and holds one entry per .dcm file, and the printed summary shows the correct ok and error counts. The exit status is 0 for the first folder and 1 for the second.
 
-## Out of scope
+REQ-015: If the input directory does not exist or is not a directory, the command-line interface shall print an error message to standard error, exit with status 2, and not create the output directory.
+Source: Design rationale: a run that processed nothing because of a bad path must not report success; exit status 2 follows the usual convention for usage errors.
+Verification: Run the interface with a non-existent input directory. The exit status is 2, standard error contains a message, and the output directory does not exist afterwards.
 
-The tool does not detect or remove burned-in text in pixel data. It flags files for manual review.
-The tool implements the Basic Application Level Confidentiality Profile only. It does not implement any of the Retain or Clean options (for example, Retain Institution Identity or Clean Pixel Data).
-Patient’s Birth Date is not covered by an automated test because the test input file has no value in it.
-Where the profile requires a dummy replacement value to keep a file valid (the D fallback in X/D and Z/D codes), the tool does not generate dummy values in this version.
-UID attributes marked U other than the four listed in REQ-008 (for example referenced UIDs) are not yet replaced. File meta elements other than the Media Storage SOP Instance UID, and the 128-byte preamble, are not yet replaced.
-The tool records the de-identification method as a text string only. It does not encode CID 7050 de-identification method codes.
+## Out of scope and known limitations
+
+- The tool does not detect or remove burned-in text in pixel data. It flags files for manual review.
+- The tool implements the Basic Application Level Confidentiality Profile only. It does not implement any of the Retain or Clean options (for example, Retain Institution Identity or Clean Pixel Data).
+- Coverage of Table E.1-1 is partial. REQ-001 and REQ-002 are implemented only for the attributes listed in the code (X_KEYWORDS and PROFILE_ACTIONS), not for every row of the table. Attributes not yet processed include Patient's Birth Date, Institution Name and Operators' Name.
+- Where the profile requires a dummy replacement value to keep a file valid (the D fallback in X/D and Z/D codes), the tool does not generate dummy values in this version.
+- UID attributes marked U other than the four listed in REQ-008 (for example referenced UIDs) are not yet replaced. File meta elements other than the Media Storage SOP Instance UID, and the 128-byte preamble, are not yet replaced.
+- The tool records the de-identification method as a text string only. It does not encode CID 7050 de-identification method codes.
+- Files without a .dcm extension are not processed, even if they contain valid DICOM data.
+- The command-line interface has no options for the report location.

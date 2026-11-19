@@ -380,4 +380,20 @@ def test_req014_cli(tmp_path, capsys, with_bad_file, expected_code, expected_ok,
     assert len(report) == expected_ok + expected_error
     # 3. the printed summary contains f"{expected_ok} ok, {expected_error} error"
     assert f"{expected_ok} ok, {expected_error} error" in printed
-    
+
+def test_req015_missing_input_directory(tmp_path, capsys):
+    # Arrange
+    in_dir = tmp_path / "does_not_exist"
+    out_dir = tmp_path / "out"
+
+    # Act
+    code = main([str(in_dir), str(out_dir)])
+    captured = capsys.readouterr()
+
+    # Assert
+    # 1. the exit code is 2
+    assert code == 2
+    # 2. captured.err is not empty
+    assert captured.err
+    # 3. out_dir was not created
+    assert not out_dir.exists()

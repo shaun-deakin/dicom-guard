@@ -1,7 +1,8 @@
 import argparse
 import json
-from pathlib import Path
+import sys
 
+from pathlib import Path
 from dicomguard.anonymize import anonymize_directory
 
 
@@ -10,6 +11,10 @@ def main(argv=None):
     parser.add_argument("input_dir")
     parser.add_argument("output_dir")
     args = parser.parse_args(argv)
+    input_dir = Path(args.input_dir)
+    if not input_dir.is_dir():
+        print(f"Error: input directory not found: {args.input_dir}", file=sys.stderr)
+        return 2
 
     results = anonymize_directory(args.input_dir, args.output_dir)
 
