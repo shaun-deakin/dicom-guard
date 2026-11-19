@@ -6,12 +6,15 @@ from pydicom.dataset import Dataset
 from pydicom.sequence import Sequence
 import numpy as np
 import pytest
+import json
 
 from pydicom.data import get_testdata_file
 
 from dicomguard.anonymize import anonymize_file, anonymize_directory
 
 from pydicom.uid import generate_uid
+
+from dicomguard.cli import main
 
 UID_KEYWORDS = ["StudyInstanceUID", "SeriesInstanceUID", "SOPInstanceUID", "FrameOfReferenceUID"]
 UNCHANGED_KEYWORDS = ["Modality", "Rows", "Columns", "PixelSpacing"]
@@ -348,3 +351,33 @@ def test_req013_results_and_bad_file_handled(tmp_path):
     assert (out_dir / "a.dcm").exists()
     assert (out_dir / "study1" / "series1" / "b.dcm").exists()
     assert not (out_dir / "bad.dcm").exists()
+
+@pytest.mark.parametrize("with_bad_file, expected_code, expected_ok, expected_error", [
+    (False, 0, 2, 0),
+    (True, 1, 2, 1),
+])
+def test_req014_cli(tmp_path, capsys, with_bad_file, expected_code, expected_ok, expected_error):
+    # Arrange
+    if with_bad_file:
+        in_dir = make_folder_with_bad_file(tmp_path)
+    else:
+        in_dir = make_input_folder(tmp_path)
+    out_dir = tmp_path / "out"
+
+    # Act
+    code = main([str(in_dir), str(out_dir)])
+    printed = capsys.readouterr().out
+
+    # Assert
+    # 1. the exit code equals expected_code
+    assert code == expected_code
+    # 2. report.json exists in out_dir and loads as a list with expected_ok + expected_error entries
+    report_path = out_dir / "report.json"
+    assert report_path.exists()
+    with report_path.open() as f:
+        report = json.load(f)
+    assert isinstance(report, list)
+    assert len(report) == expected_ok + expected_error
+    # 3. the printed summary contains f"{expected_ok} ok, {expected_error} error"
+    assert f"{expected_ok} ok, {expected_error} error" in printed
+    

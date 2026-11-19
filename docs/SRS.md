@@ -50,6 +50,10 @@ REQ-013: For each .dcm file found, the tool shall record a result containing the
 Source: Design rationale: a batch run must neither abort on bad input nor skip files silently; per-file results make a run auditable.
 Verification: Anonymize a folder containing two valid .dcm files and one .dcm file whose content is plain text. The returned results list has three entries. The two valid files have status "ok"; the bad file has status "error" and a non-empty message. The output folder contains the two valid files and no file for the bad one.
 
+REQ-014: The tool shall provide a command-line interface, run as `python -m dicomguard INPUT_DIR OUTPUT_DIR`, that processes the input directory as specified in REQ-012 and REQ-013, writes the list of per-file results as JSON to report.json in the output directory, prints a one-line summary giving the number of files processed, ok, in error and needing manual review, and exits with status 0 if no file failed and 1 if at least one file failed.
+Source: Design rationale: a batch tool needs a scriptable interface, a persistent record of each run, and an exit status that automated pipelines can act on.
+Verification: Run the interface on a folder of valid files and on a folder that also contains an unreadable .dcm file. In both runs report.json exists and holds one entry per .dcm file, and the printed summary shows the correct ok and error counts. The exit status is 0 for the first folder and 1 for the second.
+
 ## Out of scope
 
 The tool does not detect or remove burned-in text in pixel data. It flags files for manual review.
