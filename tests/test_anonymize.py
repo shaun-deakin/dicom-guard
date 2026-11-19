@@ -51,6 +51,7 @@ def make_synthetic_input(tmp_path):
     ds.InstitutionName = "Test General Hospital"
     ds.OperatorsName = "Doe^John"
     ds.OtherPatientNames = "Roe^Jane"
+    ds.PatientBirthDate = "19700101"
     input_path = tmp_path / "synthetic_input.dcm"
     ds.save_as(input_path)
     return input_path

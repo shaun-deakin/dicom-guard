@@ -62,7 +62,7 @@ Verification: Run the interface with a non-existent input directory. The exit st
 
 - The tool does not detect or remove burned-in text in pixel data. It flags files for manual review.
 - The tool implements the Basic Application Level Confidentiality Profile only. It does not implement any of the Retain or Clean options (for example, Retain Institution Identity or Clean Pixel Data).
-- Coverage of Table E.1-1 is partial. REQ-001 and REQ-002 are implemented only for the attributes listed in the code (X_KEYWORDS and PROFILE_ACTIONS), not for every row of the table. Attributes not yet processed include Patient's Birth Date, Institution Name and Operators' Name.
+- Coverage of Table E.1-1 is partial. REQ-001 and REQ-002 are implemented only for the attributes listed in the code (X_KEYWORDS and PROFILE_ACTIONS), not for every row of the table. Attributes not yet processed include, for example, Referring Physician's Name, which appears in the sample test file.
 - Where the profile requires a dummy replacement value to keep a file valid (the D fallback in X/D and Z/D codes), the tool does not generate dummy values in this version.
 - UID attributes marked U other than the four listed in REQ-008 (for example referenced UIDs) are not yet replaced. File meta elements other than the Media Storage SOP Instance UID, and the 128-byte preamble, are not yet replaced.
 - The tool records the de-identification method as a text string only. It does not encode CID 7050 de-identification method codes.

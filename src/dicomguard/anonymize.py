@@ -18,7 +18,11 @@ PROFILE_ACTIONS = {
     "SeriesTime": "remove",      # X/D
     "PatientName": "blank",      # Z
     "PatientID": "blank",        # Z/D
+    "PatientBirthDate": "blank", # Z
+    "InstitutionName": "blank",  # X/Z/D
+    "OperatorsName": "blank",    # X/Z/D
 }
+
 
 UID_KEYWORDS = ["StudyInstanceUID", "SeriesInstanceUID", "SOPInstanceUID", "FrameOfReferenceUID"]
 
