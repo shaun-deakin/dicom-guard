@@ -42,6 +42,10 @@ REQ-011: The tool shall remove every private attribute (any element with an odd 
 Source: DICOM PS3.15 2025e, Table E.1-1, "Private Attributes" (gggg,eeee) with gggg odd, action X; Annex E.1.1 (listed attributes protected at all nesting levels).
 Verification: Input a test file containing private attributes at the top level and inside a sequence item. After anonymization, no element with an odd group number remains anywhere in the output dataset.
 
+REQ-012: The tool shall anonymize every file with the extension .dcm found in an input directory and its subdirectories, writing each result to a separate output directory at the same relative path, and shall not modify any file in the input directory.
+Source: Design rationale: scans are normally delivered as folders of files; preserving the folder structure keeps studies and series intact (supports REQ-005 and REQ-008).
+Verification: Anonymize a test folder containing .dcm files at the top level and in nested subfolders, plus one non-DICOM file. Every .dcm file appears in the output directory at the same relative path with its patient name blank, no output exists for the other file, and the hash of every file in the input directory is unchanged.
+
 ## Out of scope
 
 The tool does not detect or remove burned-in text in pixel data. It flags files for manual review.

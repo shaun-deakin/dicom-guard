@@ -2,6 +2,8 @@ import pydicom
 
 from pydicom.uid import generate_uid
 
+from pathlib import Path
+
 # Attributes the profile marks X (remove)
 X_KEYWORDS = ["OtherPatientIDsSequence", "OtherPatientNames"]
 
@@ -48,3 +50,12 @@ def anonymize_file(input_path, output_path):
     ds.save_as(output_path)
 
     return {"manual_review": annotation != "NO"}
+
+def anonymize_directory(input_dir, output_dir):
+    input_dir = Path(input_dir)
+    output_dir = Path(output_dir)
+    for path in sorted(input_dir.rglob("*.dcm")):
+        relative = path.relative_to(input_dir)
+        target = output_dir / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        anonymize_file(path, target)

@@ -9,7 +9,7 @@ import pytest
 
 from pydicom.data import get_testdata_file
 
-from dicomguard.anonymize import anonymize_file
+from dicomguard.anonymize import anonymize_file, anonymize_directory
 
 from pydicom.uid import generate_uid
 
@@ -284,3 +284,37 @@ def test_req011_private_attributes_removed(tmp_path):
     # Assert
     ds_out = pydicom.dcmread(output_path)
     assert len(private_tags(ds_out)) == 0
+
+def make_input_folder(tmp_path):
+    folder = tmp_path / "in"
+    (folder / "study1" / "series1").mkdir(parents=True)
+    source = get_testdata_file("CT_small.dcm")
+    shutil.copy(source, folder / "a.dcm")
+    shutil.copy(source, folder / "study1" / "series1" / "b.dcm")
+    (folder / "notes.txt").write_text("not a dicom file")
+    return folder
+
+
+def test_req012_directory_processed(tmp_path):
+    # Arrange
+    in_dir = make_input_folder(tmp_path)
+    out_dir = tmp_path / "out"
+    hashes_before = {p: sha256_of(p) for p in in_dir.rglob("*") if p.is_file()}
+
+    # Act
+    anonymize_directory(in_dir, out_dir)
+
+    # Assert
+    # 1. both .dcm files exist in out_dir at the same relative paths
+    assert(out_dir / "a.dcm").exists()
+    assert(out_dir / "study1" / "series1" / "b.dcm").exists()
+    # 2. no output file exists for notes.txt
+    assert not (out_dir / "notes.txt").exists()
+    # 3. every file in in_dir has the same hash as in hashes_before
+    for p in in_dir.rglob("*"):
+        if p.is_file():
+            assert sha256_of(p) == hashes_before[p]
+    # 4. the patient name in out_dir/a.dcm is blank
+    ds_out = pydicom.dcmread(out_dir / "a.dcm")
+    assert ds_out.PatientName == ""
+    
