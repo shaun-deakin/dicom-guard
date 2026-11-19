@@ -54,8 +54,15 @@ def anonymize_file(input_path, output_path):
 def anonymize_directory(input_dir, output_dir):
     input_dir = Path(input_dir)
     output_dir = Path(output_dir)
+    results = []
     for path in sorted(input_dir.rglob("*.dcm")):
         relative = path.relative_to(input_dir)
         target = output_dir / relative
         target.parent.mkdir(parents=True, exist_ok=True)
-        anonymize_file(path, target)
+        try:
+            report = anonymize_file(path, target)
+            results.append({"file": relative.as_posix(), "status": "ok",
+                            "manual_review": report["manual_review"]})
+        except Exception as error:
+            results.append({"file": relative.as_posix(), "status": "error", "message": str(error)})
+    return results

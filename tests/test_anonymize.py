@@ -317,4 +317,34 @@ def test_req012_directory_processed(tmp_path):
     # 4. the patient name in out_dir/a.dcm is blank
     ds_out = pydicom.dcmread(out_dir / "a.dcm")
     assert ds_out.PatientName == ""
-    
+
+def make_folder_with_bad_file(tmp_path):
+    folder = make_input_folder(tmp_path)
+    (folder / "bad.dcm").write_text("this is not dicom")
+    return folder
+
+
+def test_req013_results_and_bad_file_handled(tmp_path):
+    # Arrange
+    in_dir = make_folder_with_bad_file(tmp_path)
+    out_dir = tmp_path / "out"
+
+    # Act
+    results = anonymize_directory(in_dir, out_dir)
+
+    # Assert
+    # 1. results has three entries
+    assert len(results) == 3
+    # 2. the entry for bad.dcm has status "error" and a non-empty message
+    bad_result = next(r for r in results if r["file"].endswith("bad.dcm"))
+    assert bad_result["status"] == "error"
+    assert bad_result["message"]
+    # 3. the other two entries have status "ok"
+    ok_results = [r for r in results if r["file"].endswith(("a.dcm", "study1/series1/b.dcm"))]
+    assert len(ok_results) == 2
+    for r in ok_results:
+        assert r["status"] == "ok"
+    # 4. out_dir contains a.dcm and study1/series1/b.dcm, but no bad.dcm
+    assert (out_dir / "a.dcm").exists()
+    assert (out_dir / "study1" / "series1" / "b.dcm").exists()
+    assert not (out_dir / "bad.dcm").exists()

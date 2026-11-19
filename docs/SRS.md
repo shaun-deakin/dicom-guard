@@ -46,6 +46,10 @@ REQ-012: The tool shall anonymize every file with the extension .dcm found in an
 Source: Design rationale: scans are normally delivered as folders of files; preserving the folder structure keeps studies and series intact (supports REQ-005 and REQ-008).
 Verification: Anonymize a test folder containing .dcm files at the top level and in nested subfolders, plus one non-DICOM file. Every .dcm file appears in the output directory at the same relative path with its patient name blank, no output exists for the other file, and the hash of every file in the input directory is unchanged.
 
+REQ-013: For each .dcm file found, the tool shall record a result containing the file's relative path, a status of "ok" or "error", the manual_review flag from REQ-007 for files that were processed, and an error message for files that failed. A file that cannot be read as DICOM shall not stop the processing of other files and shall not produce an output file.
+Source: Design rationale: a batch run must neither abort on bad input nor skip files silently; per-file results make a run auditable.
+Verification: Anonymize a folder containing two valid .dcm files and one .dcm file whose content is plain text. The returned results list has three entries. The two valid files have status "ok"; the bad file has status "error" and a non-empty message. The output folder contains the two valid files and no file for the bad one.
+
 ## Out of scope
 
 The tool does not detect or remove burned-in text in pixel data. It flags files for manual review.
