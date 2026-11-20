@@ -1,0 +1,6 @@
+Source: DICOM PS3.15 2025e - Security and System Management Profiles
+Table: E.1-1 Application Level Confidentiality Profile Attributes
+Columns kept: name, tag, retired, in_std_comp_iod, basic_profile
+Rows: 655
+Source file SHA-256: c687c0e07ef25d73497a5e879381c8a156160412e787673d1811eb764b874471
+Extracted by tools/extract_table.py

@@ -70,7 +70,7 @@ Verification: Anonymize test files containing names, dates and times at the top 
 
 - The tool does not detect or remove burned-in text in pixel data. It flags files for manual review.
 - The tool implements the Basic Application Level Confidentiality Profile only. It does not implement any of the Retain or Clean options (for example, Retain Institution Identity or Clean Pixel Data).
-- Coverage of Table E.1-1 is partial. REQ-001 and REQ-002 are implemented for the attributes listed in the code (X_KEYWORDS and PROFILE_ACTIONS). REQ-017 adds a catch-all for names, dates and times, which blanks them whatever the code the table gives, so it can deviate from a row whose code has no Z option.
+- Coverage of Table E.1-1 is partial. REQ-001 and REQ-002 are implemented for the attributes listed in the code (X_KEYWORDS and PROFILE_ACTIONS). REQ-017 adds a catch-all for names, dates and times, which blanks them regardless of the action code the table assigns, so it can deviate from a row whose code has no Z option.
 - Attributes of other value representations that the table lists are not yet processed. Examples visible in the sample file's output: Patient's Sex (Z), Patient's Age (X) and Patient's Weight (X). Free-text attributes may contain identifying text.
 - Where the profile requires a dummy replacement value to keep a file valid (the D fallback in X/D and Z/D codes), the tool does not generate dummy values in this version.
 - UID attributes marked U other than the four listed in REQ-008 (for example referenced UIDs) are not yet replaced. File meta elements other than the Media Storage SOP Instance UID, and the 128-byte preamble, are not yet replaced.
