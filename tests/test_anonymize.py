@@ -7,13 +7,9 @@ from pydicom.sequence import Sequence
 import numpy as np
 import pytest
 import json
-
 from pydicom.data import get_testdata_file
-
 from dicomguard.anonymize import anonymize_file, anonymize_directory
-
 from pydicom.uid import generate_uid
-
 from dicomguard.cli import main
 
 UID_KEYWORDS = ["StudyInstanceUID", "SeriesInstanceUID", "SOPInstanceUID", "FrameOfReferenceUID"]
@@ -434,4 +430,30 @@ def test_req016_cli_refuses(tmp_path, capsys, layout):
     assert captured.err
     # 3. report.json does not exist in out_dir
     assert not (out_dir / "report.json").exists()
-    
+SWEPT_VRS = ("PN", "DA", "TM", "DT")
+
+
+def leaks(dataset):
+    found = []
+    def collect(ds, elem):
+        if elem.VR in SWEPT_VRS and str(elem.value) != "":
+            found.append((str(elem.tag), elem.keyword))
+    dataset.walk(collect)
+    return found
+
+
+@pytest.mark.parametrize("builder", [make_synthetic_input, make_nested_input, make_private_input])
+def test_req017_no_names_dates_times_remain(tmp_path, builder):
+    # Arrange
+    input_path = builder(tmp_path)
+    output_path = tmp_path / "output.dcm"
+    assert len(leaks(pydicom.dcmread(input_path))) > 0    # precondition: the input has some
+
+    # Act
+    anonymize_file(input_path, output_path)
+
+    # Assert
+    # 1. read the output file
+    ds_out = pydicom.dcmread(output_path)
+    # 2. leaks() on it returns an empty list
+    assert leaks(ds_out) == []

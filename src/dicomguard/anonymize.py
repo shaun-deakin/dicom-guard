@@ -3,10 +3,8 @@ from pathlib import Path
 from pydicom.uid import generate_uid
 
 
-
 # Attributes the profile marks X (remove)
 X_KEYWORDS = ["OtherPatientIDsSequence", "OtherPatientNames"]
-
 PROFILE_ACTIONS = {
     "StudyDate": "blank",        # Z
     "AcquisitionDate": "blank",  # X/Z
@@ -21,10 +19,11 @@ PROFILE_ACTIONS = {
     "PatientBirthDate": "blank", # Z
     "InstitutionName": "blank",  # X/Z/D
     "OperatorsName": "blank",    # X/Z/D
+    "InstanceCreationDate": "remove",  # X/D
+    "InstanceCreationTime": "blank",   # X/Z/D
 }
-
-
 UID_KEYWORDS = ["StudyInstanceUID", "SeriesInstanceUID", "SOPInstanceUID", "FrameOfReferenceUID"]
+SWEPT_VRS = ("PN", "DA", "TM", "DT")
 
 def apply_profile(dataset, data_element):
     keyword = data_element.keyword
@@ -37,6 +36,8 @@ def apply_profile(dataset, data_element):
             del dataset[data_element.tag]
     elif keyword in UID_KEYWORDS:
         data_element.value = generate_uid(entropy_srcs=[data_element.value])
+    elif data_element.VR in SWEPT_VRS:
+        data_element.value = ""
 
 def anonymize_file(input_path, output_path):
     ds = pydicom.dcmread(input_path)

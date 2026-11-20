@@ -62,11 +62,16 @@ REQ-016: The tool shall refuse to process a directory when the output directory 
 Source: Design rationale: protects the original data (supports REQ-005 and REQ-012); exit status 2 as in REQ-015.
 Verification: Run the function and the interface with an output directory equal to the input directory and with an output directory inside it. The function raises ValueError, leaving the input directory's listing and file hashes unchanged. The interface exits with status 2, standard error is non-empty, and no report.json exists in the output directory.
 
+REQ-017: After anonymization, the output dataset shall contain no element with value representation PN, DA, TM or DT that has a non-empty value, at any nesting level.
+Source: DICOM PS3.15 2025e, Annex E, note following Table E.1-1a (Table E.1-1 is extensible, and de-identifiers may handle all dates and times by value representation); note on removing what is known to be a risk versus retaining only what is known to be safe. Handling of person names (PN) by value representation is design rationale.
+Verification: Anonymize test files containing names, dates and times at the top level, inside sequences, and alongside private attributes. In each output, a scan of every element finds no PN, DA, TM or DT element with a non-empty value.
+
 ## Out of scope and known limitations
 
 - The tool does not detect or remove burned-in text in pixel data. It flags files for manual review.
 - The tool implements the Basic Application Level Confidentiality Profile only. It does not implement any of the Retain or Clean options (for example, Retain Institution Identity or Clean Pixel Data).
-- Coverage of Table E.1-1 is partial. REQ-001 and REQ-002 are implemented only for the attributes listed in the code (X_KEYWORDS and PROFILE_ACTIONS), not for every row of the table. Attributes not yet processed include, for example, Referring Physician's Name, which appears in the sample test file.
+- Coverage of Table E.1-1 is partial. REQ-001 and REQ-002 are implemented for the attributes listed in the code (X_KEYWORDS and PROFILE_ACTIONS). REQ-017 adds a catch-all for names, dates and times, which blanks them whatever the code the table gives, so it can deviate from a row whose code has no Z option.
+- Attributes of other value representations that the table lists are not yet processed. Examples visible in the sample file's output: Patient's Sex (Z), Patient's Age (X) and Patient's Weight (X). Free-text attributes may contain identifying text.
 - Where the profile requires a dummy replacement value to keep a file valid (the D fallback in X/D and Z/D codes), the tool does not generate dummy values in this version.
 - UID attributes marked U other than the four listed in REQ-008 (for example referenced UIDs) are not yet replaced. File meta elements other than the Media Storage SOP Instance UID, and the 128-byte preamble, are not yet replaced.
 - The tool records the de-identification method as a text string only. It does not encode CID 7050 de-identification method codes.
