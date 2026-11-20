@@ -1,8 +1,8 @@
 import pydicom
-
+from pathlib import Path
 from pydicom.uid import generate_uid
 
-from pathlib import Path
+
 
 # Attributes the profile marks X (remove)
 X_KEYWORDS = ["OtherPatientIDsSequence", "OtherPatientNames"]
@@ -58,6 +58,8 @@ def anonymize_file(input_path, output_path):
 def anonymize_directory(input_dir, output_dir):
     input_dir = Path(input_dir)
     output_dir = Path(output_dir)
+    if output_dir.resolve().is_relative_to(input_dir.resolve()):
+        raise ValueError("output directory must not be the same as, or inside, the input directory")
     results = []
     for path in sorted(input_dir.rglob("*.dcm")):
         relative = path.relative_to(input_dir)

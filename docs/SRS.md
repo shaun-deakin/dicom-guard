@@ -58,6 +58,10 @@ REQ-015: If the input directory does not exist or is not a directory, the comman
 Source: Design rationale: a run that processed nothing because of a bad path must not report success; exit status 2 follows the usual convention for usage errors.
 Verification: Run the interface with a non-existent input directory. The exit status is 2, standard error contains a message, and the output directory does not exist afterwards.
 
+REQ-016: The tool shall refuse to process a directory when the output directory is the same as, or inside, the input directory. The function anonymize_directory shall raise ValueError before reading or writing any file, and the command-line interface shall print an error message to standard error, exit with status 2, and not write report.json.
+Source: Design rationale: protects the original data (supports REQ-005 and REQ-012); exit status 2 as in REQ-015.
+Verification: Run the function and the interface with an output directory equal to the input directory and with an output directory inside it. The function raises ValueError, leaving the input directory's listing and file hashes unchanged. The interface exits with status 2, standard error is non-empty, and no report.json exists in the output directory.
+
 ## Out of scope and known limitations
 
 - The tool does not detect or remove burned-in text in pixel data. It flags files for manual review.
@@ -68,3 +72,4 @@ Verification: Run the interface with a non-existent input directory. The exit st
 - The tool records the de-identification method as a text string only. It does not encode CID 7050 de-identification method codes.
 - Files without a .dcm extension are not processed, even if they contain valid DICOM data.
 - The command-line interface has no options for the report location.
+- The overwrite check compares resolved paths. It does not detect an output location that reaches the input folder through a path alias the operating system does not resolve, such as some network shares. An output folder that contains the input folder is permitted.

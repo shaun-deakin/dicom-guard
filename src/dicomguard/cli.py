@@ -16,7 +16,11 @@ def main(argv=None):
         print(f"Error: input directory not found: {args.input_dir}", file=sys.stderr)
         return 2
 
-    results = anonymize_directory(args.input_dir, args.output_dir)
+    try:
+        results = anonymize_directory(args.input_dir, args.output_dir)
+    except ValueError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 2
 
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)

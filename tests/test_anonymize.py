@@ -190,7 +190,6 @@ def test_req008_uids_replaced_consistently(tmp_path):
     out1 = tmp_path / "out1.dcm"
     out2 = tmp_path / "out2.dcm"
     in1 = pydicom.dcmread(path1)
-    in2 = pydicom.dcmread(path2)
     for keyword in UID_KEYWORDS:
         assert keyword in in1      # precondition: the sample file has each UID
 
@@ -310,14 +309,13 @@ def test_req012_directory_processed(tmp_path):
 
     # Assert
     # 1. both .dcm files exist in out_dir at the same relative paths
-    assert(out_dir / "a.dcm").exists()
-    assert(out_dir / "study1" / "series1" / "b.dcm").exists()
+    assert (out_dir / "a.dcm").exists()
+    assert (out_dir / "study1" / "series1" / "b.dcm").exists()
     # 2. no output file exists for notes.txt
     assert not (out_dir / "notes.txt").exists()
     # 3. every file in in_dir has the same hash as in hashes_before
-    for p in in_dir.rglob("*"):
-        if p.is_file():
-            assert sha256_of(p) == hashes_before[p]
+    for p, h in hashes_before.items():
+        assert sha256_of(p) == h
     # 4. the patient name in out_dir/a.dcm is blank
     ds_out = pydicom.dcmread(out_dir / "a.dcm")
     assert ds_out.PatientName == ""
@@ -398,3 +396,42 @@ def test_req015_missing_input_directory(tmp_path, capsys):
     assert captured.err
     # 3. out_dir was not created
     assert not out_dir.exists()
+
+@pytest.mark.parametrize("layout", ["same", "inside"])
+def test_req016_function_refuses(tmp_path, layout):
+    # Arrange
+    in_dir = make_input_folder(tmp_path)
+    out_dir = in_dir if layout == "same" else in_dir / "anonymized"
+    listing_before = sorted(in_dir.rglob("*"))
+    hashes_before = {p: sha256_of(p) for p in listing_before if p.is_file()}
+
+    # Act, and Assert 1: the function refuses
+    with pytest.raises(ValueError):
+        anonymize_directory(in_dir, out_dir)
+
+    # Assert
+    # 2. sorted(in_dir.rglob("*")) is still equal to listing_before (nothing new was created)
+    assert sorted(in_dir.rglob("*")) == listing_before
+    # 3. every file in hashes_before still has the same hash
+    for p, h in hashes_before.items():
+        assert sha256_of(p) == h
+
+
+@pytest.mark.parametrize("layout", ["same", "inside"])
+def test_req016_cli_refuses(tmp_path, capsys, layout):
+    # Arrange
+    in_dir = make_input_folder(tmp_path)
+    out_dir = in_dir if layout == "same" else in_dir / "anonymized"
+
+    # Act
+    code = main([str(in_dir), str(out_dir)])
+    captured = capsys.readouterr()
+
+    # Assert
+    # 1. the exit code is 2
+    assert code == 2
+    # 2. captured.err is not empty
+    assert captured.err
+    # 3. report.json does not exist in out_dir
+    assert not (out_dir / "report.json").exists()
+    
