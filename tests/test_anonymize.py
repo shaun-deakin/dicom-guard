@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 import json
 from pydicom.data import get_testdata_file
-from dicomguard.anonymize import anonymize_file, anonymize_directory
+from dicomguard.anonymize import anonymize_file, anonymize_directory, anonymize_dataset
 from pydicom.uid import generate_uid
 from dicomguard.cli import main
 
@@ -458,3 +458,20 @@ def test_req017_no_names_dates_times_remain(tmp_path, builder):
     ds_out = pydicom.dcmread(output_path)
     # 2. leaks() on it returns an empty list
     assert leaks(ds_out) == []
+
+def test_anonymize_dataset_in_memory():
+    # Arrange
+    ds = Dataset()
+    ds.PatientName = "Secret^Name"
+    ds.BurnedInAnnotation = "NO"
+
+    # Act
+    report = anonymize_dataset(ds)
+
+    # Assert
+    # 1. the patient name is now empty
+    assert ds.PatientName == ""
+    # 2. PatientIdentityRemoved is "YES"
+    assert ds.PatientIdentityRemoved == "YES"
+    # 3. report["manual_review"] is False
+    assert report["manual_review"] is False

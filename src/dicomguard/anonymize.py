@@ -39,8 +39,8 @@ def apply_profile(dataset, data_element):
     elif data_element.VR in SWEPT_VRS:
         data_element.value = ""
 
-def anonymize_file(input_path, output_path):
-    ds = pydicom.dcmread(input_path)
+
+def anonymize_dataset(ds):
     ds.remove_private_tags()
     annotation = ds.get("BurnedInAnnotation", "")
 
@@ -52,9 +52,14 @@ def anonymize_file(input_path, output_path):
     ds.PatientIdentityRemoved = "YES"
     ds.DeidentificationMethod = "dicom-guard 0.1 PS3.15 Basic Profile"
 
-    ds.save_as(output_path)
-
     return {"manual_review": annotation != "NO"}
+
+
+def anonymize_file(input_path, output_path):
+    ds = pydicom.dcmread(input_path)
+    report = anonymize_dataset(ds)
+    ds.save_as(output_path)
+    return report
 
 def anonymize_directory(input_dir, output_dir):
     input_dir = Path(input_dir)
