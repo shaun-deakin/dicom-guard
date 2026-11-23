@@ -50,8 +50,7 @@ def test_req018_every_listed_attribute_is_protected():
         try:
             vr = dictionary_VR(tag)
         except KeyError:
-            skipped.append((name, code))  # not in pydicom's dictionary
-            continue
+            vr = "UN"                 # unknown to pydicom: test it as raw bytes
         value = sample_value(vr)
         if value is None:
             skipped.append((name, code))
@@ -85,6 +84,6 @@ def test_req018_every_listed_attribute_is_protected():
     crashed = sum("crashed" in f for f in failures)
     summary = (f"{len(failures)} of {checked} failed ({crashed} crashed, {len(skipped)} skipped). First: "
                + "; ".join(failures[:10]))
-    print("Skipped:", skipped)
+    print("Checked:", checked, "Skipped:", len(skipped), skipped)
     assert not failures, summary
     assert checked >= 400, summary
