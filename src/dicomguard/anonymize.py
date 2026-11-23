@@ -6,7 +6,7 @@ from pydicom.uid import generate_uid
 from dicomguard.profile_table import action_for
 
 SWEPT_VRS = ("PN", "DA", "TM", "DT")
-
+FILE_META_REMOVE = (0x00020016, 0x00020017, 0x00020018, 0x00020100, 0x00020102)
 
 def apply_profile(dataset, data_element):
     action = action_for(data_element.tag)
@@ -27,8 +27,13 @@ def anonymize_dataset(ds):
     ds.walk(apply_profile)
 
     file_meta = getattr(ds, "file_meta", None)
-    if file_meta is not None and "SOPInstanceUID" in ds and "MediaStorageSOPInstanceUID" in file_meta:
-        file_meta.MediaStorageSOPInstanceUID = ds.SOPInstanceUID
+    if file_meta is not None:
+        for tag in FILE_META_REMOVE:
+            if tag in file_meta:
+                del file_meta[tag]
+        if "SOPInstanceUID" in ds and "MediaStorageSOPInstanceUID" in file_meta:
+            file_meta.MediaStorageSOPInstanceUID = ds.SOPInstanceUID
+    ds.preamble = bytes(128)
 
     ds.PatientIdentityRemoved = "YES"
     ds.DeidentificationMethod = "dicom-guard 0.1 PS3.15 Basic Profile"
