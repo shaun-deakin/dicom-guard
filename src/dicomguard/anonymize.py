@@ -1,42 +1,22 @@
-import pydicom
 from pathlib import Path
+
+import pydicom
 from pydicom.uid import generate_uid
 
+from dicomguard.profile_table import action_for
 
-# Attributes the profile marks X (remove)
-X_KEYWORDS = ["OtherPatientIDsSequence", "OtherPatientNames"]
-PROFILE_ACTIONS = {
-    "StudyDate": "blank",        # Z
-    "AcquisitionDate": "blank",  # X/Z
-    "ContentDate": "blank",      # Z/D
-    "SeriesDate": "remove",      # X/D
-    "StudyTime": "blank",        # Z
-    "AcquisitionTime": "blank",  # X/Z
-    "ContentTime": "blank",      # Z/D
-    "SeriesTime": "remove",      # X/D
-    "PatientName": "blank",      # Z
-    "PatientID": "blank",        # Z/D
-    "PatientBirthDate": "blank", # Z
-    "InstitutionName": "blank",  # X/Z/D
-    "OperatorsName": "blank",    # X/Z/D
-    "InstanceCreationDate": "remove",  # X/D
-    "InstanceCreationTime": "blank",   # X/Z/D
-}
-UID_KEYWORDS = ["StudyInstanceUID", "SeriesInstanceUID", "SOPInstanceUID", "FrameOfReferenceUID"]
 SWEPT_VRS = ("PN", "DA", "TM", "DT")
 
+
 def apply_profile(dataset, data_element):
-    keyword = data_element.keyword
-    if keyword in X_KEYWORDS:
+    action = action_for(data_element.tag)
+    if action == "remove":
         del dataset[data_element.tag]
-    elif keyword in PROFILE_ACTIONS:
-        if PROFILE_ACTIONS[keyword] == "blank":
-            data_element.value = ""
-        elif PROFILE_ACTIONS[keyword] == "remove":
-            del dataset[data_element.tag]
-    elif keyword in UID_KEYWORDS:
-        data_element.value = generate_uid(entropy_srcs=[data_element.value])
-    elif data_element.VR in SWEPT_VRS:
+    elif action in ("blank", "dummy"):
+        data_element.value = ""
+    elif action == "uid":
+        data_element.value = generate_uid(entropy_srcs=[str(data_element.value)])
+    elif action is None and data_element.VR in SWEPT_VRS:
         data_element.value = ""
 
 
@@ -46,14 +26,14 @@ def anonymize_dataset(ds):
 
     ds.walk(apply_profile)
 
-    if "SOPInstanceUID" in ds and "MediaStorageSOPInstanceUID" in ds.file_meta:
-        ds.file_meta.MediaStorageSOPInstanceUID = ds.SOPInstanceUID
+    file_meta = getattr(ds, "file_meta", None)
+    if file_meta is not None and "SOPInstanceUID" in ds and "MediaStorageSOPInstanceUID" in file_meta:
+        file_meta.MediaStorageSOPInstanceUID = ds.SOPInstanceUID
 
     ds.PatientIdentityRemoved = "YES"
     ds.DeidentificationMethod = "dicom-guard 0.1 PS3.15 Basic Profile"
 
     return {"manual_review": annotation != "NO"}
-
 
 def anonymize_file(input_path, output_path):
     ds = pydicom.dcmread(input_path)

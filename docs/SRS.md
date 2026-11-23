@@ -66,15 +66,19 @@ REQ-017: After anonymization, the output dataset shall contain no element with v
 Source: DICOM PS3.15 2025e, Annex E, note following Table E.1-1a (Table E.1-1 is extensible, and de-identifiers may handle all dates and times by value representation); note on removing what is known to be a risk versus retaining only what is known to be safe. Handling of person names (PN) by value representation is design rationale.
 Verification: Anonymize test files containing names, dates and times at the top level, inside sequences, and alongside private attributes. In each output, a scan of every element finds no PN, DA, TM or DT element with a non-empty value.
 
+REQ-018: For every attribute listed in Table E.1-1 other than the repeating-group and private attributes, the tool shall apply the action that the table's Basic Profile code assigns: remove for X, X/D and X/Z/U*; replace with an empty value for Z, Z/D, X/Z and X/Z/D; replace with a new UID derived from the original for U; and, until REQ-019 is implemented, replace with an empty value for D. Repeating-group attributes ((50xx,xxxx), (60xx,3000) and (60xx,4000)) and private attributes shall be removed. The tool shall take these actions from the data file extracted from the standard (src/dicomguard/table_e1_1.csv), not from a hand-typed list.
+Source: DICOM PS3.15 2025e, Table E.1-1, Basic Application Level Confidentiality Profile; extraction recorded in src/dicomguard/table_e1_1.source.txt.
+Verification: For every row of the table whose attribute can be built in memory with a sample value, anonymize a dataset containing only that attribute. Rows with a remove action leave the attribute absent; rows with an empty-value action leave it absent or empty; rows with a UID action leave a different, non-empty value. The number of rows checked and skipped is reported by the test.
+
 ## Out of scope and known limitations
 
 - The tool does not detect or remove burned-in text in pixel data. It flags files for manual review.
 - The tool implements the Basic Application Level Confidentiality Profile only. It does not implement any of the Retain or Clean options (for example, Retain Institution Identity or Clean Pixel Data).
-- Coverage of Table E.1-1 is partial. REQ-001 and REQ-002 are implemented for the attributes listed in the code (X_KEYWORDS and PROFILE_ACTIONS). REQ-017 adds a catch-all for names, dates and times, which blanks them regardless of the action code the table assigns, so it can deviate from a row whose code has no Z option.
 - Attributes of other value representations that the table lists are not yet processed. Examples visible in the sample file's output: Patient's Sex (Z), Patient's Age (X) and Patient's Weight (X). Free-text attributes may contain identifying text.
-- Where the profile requires a dummy replacement value to keep a file valid (the D fallback in X/D and Z/D codes), the tool does not generate dummy values in this version.
-- UID attributes marked U other than the four listed in REQ-008 (for example referenced UIDs) are not yet replaced. File meta elements other than the Media Storage SOP Instance UID, and the 128-byte preamble, are not yet replaced.
 - The tool records the de-identification method as a text string only. It does not encode CID 7050 de-identification method codes.
 - Files without a .dcm extension are not processed, even if they contain valid DICOM data.
 - The command-line interface has no options for the report location.
 - The overwrite check compares resolved paths. It does not detect an output location that reaches the input folder through a path alias the operating system does not resolve, such as some network shares. An output folder that contains the input folder is permitted.
+- Actions come from table_e1_1.csv (PS3.15 2025e). The table is not read from the standard at run time. Moving to a new edition means re-running tools/extract_table.py and reviewing the differences.
+- Rows with action D (93 rows) are currently replaced with an empty value instead of a dummy value (until REQ-019). This deviates from the table for those rows, and some output files may be rejected by strict validators.
+- File meta elements other than the Media Storage SOP Instance UID, and the 128-byte preamble, are not yet replaced.
