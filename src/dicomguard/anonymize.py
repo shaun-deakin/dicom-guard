@@ -7,13 +7,36 @@ from dicomguard.profile_table import action_for
 
 SWEPT_VRS = ("PN", "DA", "TM", "DT")
 FILE_META_REMOVE = (0x00020016, 0x00020017, 0x00020018, 0x00020100, 0x00020102)
+DUMMY_BY_VR = {
+    "PN": "ANONYMOUS",
+    "DA": "19000101",
+    "TM": "000000",
+    "DT": "19000101000000",
+    "AS": "000Y",
+    "DS": "0",
+    "IS": "0",
+    "US": 0, "UL": 0, "SS": 0, "SL": 0, "SV": 0, "UV": 0, "AT": 0,
+    "FL": 0.0, "FD": 0.0,
+    "LO": "ANONYMIZED", "SH": "ANONYMIZED", "ST": "ANONYMIZED", "LT": "ANONYMIZED",
+    "UT": "ANONYMIZED", "UC": "ANONYMIZED", "CS": "ANONYMIZED", "AE": "ANONYMIZED",
+    "UR": "http://anonymized.invalid",
+    "OB": bytes(8), "OW": bytes(8), "OD": bytes(8), "OF": bytes(8),
+    "OL": bytes(8), "OV": bytes(8), "UN": bytes(8),
+}
 
 def apply_profile(dataset, data_element):
     action = action_for(data_element.tag)
     if action == "remove":
         del dataset[data_element.tag]
-    elif action in ("blank", "dummy"):
+    elif action == "blank":
         data_element.value = ""
+    elif action == "dummy":
+        if data_element.VR == "UI":
+            data_element.value = generate_uid(entropy_srcs=[str(data_element.value)])
+        elif data_element.VR in DUMMY_BY_VR:
+            data_element.value = DUMMY_BY_VR[data_element.VR]
+        else:
+            del dataset[data_element.tag]
     elif action == "uid":
         data_element.value = generate_uid(entropy_srcs=[str(data_element.value)])
     elif action is None and data_element.VR in SWEPT_VRS:

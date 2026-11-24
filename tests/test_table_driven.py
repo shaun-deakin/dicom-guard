@@ -74,9 +74,15 @@ def test_req018_every_listed_attribute_is_protected():
         if expected == "remove":
             if present:
                 failures.append(f"{name} {code} -> {expected}")
-        elif expected in ["blank", "dummy"]:
+        elif expected == "blank":
             if present and current:
                 failures.append(f"{name} {code} -> {expected}")
+        elif expected == "dummy":
+            if vr == "SQ":
+                if present:
+                    failures.append(f"{name} {code} -> sequence removed")
+            elif not present or ds[tag].VM == 0 or str(current) == original:
+                failures.append(f"{name} {code} -> dummy")
         elif expected == "uid":
             if not present or not current or str(current) == original:
                 failures.append(f"{name} {code} -> {expected}")

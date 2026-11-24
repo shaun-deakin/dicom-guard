@@ -8,7 +8,7 @@ Observed while building and testing dicom-guard. Each item needs a hazard, a cau
 4. Removing all private attributes may remove vendor data needed to interpret the image (REQ-011).
 5. Replacement UIDs are derived without a secret key; anyone who knows an original UID can recompute its replacement (REQ-008, REQ-018).
 6. report.json lists relative paths; folder and file names in real data can contain patient names or IDs.
-7. D rows (93) are blanked, not replaced with dummies. Strict validators may reject some outputs (until REQ-020).
+7. D rows are replaced with fixed placeholders by value type (REQ-020). Placeholders are not checked against IOD-specific constraints (code lists, ranges), so strict validators may still reject some outputs. Sequence-valued D rows are removed, which can break IOD conformance.
 8. Free-text attributes not listed in the table may contain identifying text.
 9. The table changes between standard editions. New attributes may be unknown to the installed pydicom dictionary (39 rows were unknown in testing).
 10. Combinations of retained attributes (manufacturer, model, acquisition parameters) may still allow re-identification. Not assessed.

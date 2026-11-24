@@ -433,12 +433,12 @@ def test_req016_cli_refuses(tmp_path, capsys, layout):
     # 3. report.json does not exist in out_dir
     assert not (out_dir / "report.json").exists()
 SWEPT_VRS = ("PN", "DA", "TM", "DT")
-
+ALLOWED_VALUES = ("", "ANONYMOUS", "19000101", "000000", "19000101000000")
 
 def leaks(dataset):
     found = []
     def collect(ds, elem):
-        if elem.VR in SWEPT_VRS and str(elem.value) != "":
+        if elem.VR in SWEPT_VRS and str(elem.value) not in ALLOWED_VALUES:
             found.append((str(elem.tag), elem.keyword))
     dataset.walk(collect)
     return found
@@ -511,3 +511,33 @@ def test_req019_file_meta_cleaned(tmp_path):
     assert "TransferSyntaxUID" in ds_out.file_meta
     assert ds_out.file_meta.ImplementationVersionName == "DICOMGUARD_0.1"
     assert ds_out.file_meta.ImplementationClassUID != ds_in.file_meta.ImplementationClassUID
+
+def test_req020_dummy_values_by_type():
+    # Arrange
+    def build():
+        ds = Dataset()
+        ds.add_new(0x00400512, "LO", "ABC123")                # Container Identifier, D
+        ds.add_new(0x0040A121, "DA", "20200101")              # Date, D
+        ds.add_new(0x0040A123, "PN", "Real^Person")           # Person Name, D
+        ds.add_new(0x006A0003, "UI", "1.2.3.4.5")             # Annotation Group UID, D
+        ds.add_new(0x0040A730, "SQ", Sequence([Dataset()]))   # Content Sequence, D
+        return ds
+
+    ds1 = build()
+    ds2 = build()
+
+    # Act
+    anonymize_dataset(ds1)
+    anonymize_dataset(ds2)
+
+    # Assert
+    # 1. ds1: Container Identifier is "ANONYMIZED", Date is "19000101", Person Name is "ANONYMOUS"
+    assert ds1[0x00400512].value == "ANONYMIZED"
+    assert ds1[0x0040A121].value == "19000101"
+    assert ds1[0x0040A123].value == "ANONYMOUS"
+    # 2. ds1: Annotation Group UID is present, differs from "1.2.3.4.5", and equals the one in ds2
+    assert 0x006A0003 in ds1
+    assert ds1[0x006A0003].value != "1.2.3.4.5"
+    assert ds1[0x006A0003].value == ds2[0x006A0003].value
+    # 3. ds1: Content Sequence (0x0040A730) is absent
+    assert 0x0040A730 not in ds1
