@@ -19,6 +19,7 @@ REQ002_KEYWORDS = [
     "StudyTime", "SeriesTime", "AcquisitionTime", "ContentTime",
     "PatientName", "PatientID",
 ]
+META_IDENTITY_TAGS = (0x00020016, 0x00020017, 0x00020018, 0x00020100, 0x00020102)
 
 
 def sha256_of(path):
@@ -476,10 +477,13 @@ def test_anonymize_dataset_in_memory():
     # 3. report["manual_review"] is False
     assert report["manual_review"] is False
 
+
 def make_file_meta_input(tmp_path):
     ds = pydicom.dcmread(get_testdata_file("CT_small.dcm"))
     ds.file_meta.SendingApplicationEntityTitle = "HOSPITAL_PACS"
     ds.file_meta.ReceivingApplicationEntityTitle = "RESEARCH_BOX"
+    ds.file_meta.PrivateInformationCreatorUID = generate_uid()
+    ds.file_meta.PrivateInformation = b"patient: Doe"
     ds.preamble = b"patient: Doe" + bytes(116)
     input_path = tmp_path / "meta_input.dcm"
     ds.save_as(input_path)
@@ -491,20 +495,19 @@ def test_req019_file_meta_cleaned(tmp_path):
     input_path = make_file_meta_input(tmp_path)
     output_path = tmp_path / "output.dcm"
     ds_in = pydicom.dcmread(input_path)
-    assert 0x00020016 in ds_in.file_meta and 0x00020017 in ds_in.file_meta and 0x00020018 in ds_in.file_meta
+    for tag in META_IDENTITY_TAGS:
+        assert tag in ds_in.file_meta
     assert input_path.read_bytes()[:128] != bytes(128)
 
     # Act
     anonymize_file(input_path, output_path)
 
     # Assert
-    # 1. read the output; none of the tags 0x00020016, 0x00020017, 0x00020018 is in its file_meta
     ds_out = pydicom.dcmread(output_path)
-    assert 0x00020016 not in ds_out.file_meta
-    assert 0x00020017 not in ds_out.file_meta
-    assert 0x00020018 not in ds_out.file_meta
-    # 2. the preamble is now all zeros
+    for tag in META_IDENTITY_TAGS:
+        assert tag not in ds_out.file_meta
     assert output_path.read_bytes()[:128] == bytes(128)
-    # 3. "MediaStorageSOPClassUID" and "TransferSyntaxUID" are still in the output's file_meta
     assert "MediaStorageSOPClassUID" in ds_out.file_meta
     assert "TransferSyntaxUID" in ds_out.file_meta
+    assert ds_out.file_meta.ImplementationVersionName == "DICOMGUARD_0.1"
+    assert ds_out.file_meta.ImplementationClassUID != ds_in.file_meta.ImplementationClassUID

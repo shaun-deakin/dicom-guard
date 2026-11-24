@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pydicom
-from pydicom.uid import generate_uid
+from pydicom.uid import generate_uid, PYDICOM_IMPLEMENTATION_UID
 
 from dicomguard.profile_table import action_for
 
@@ -31,6 +31,8 @@ def anonymize_dataset(ds):
         for tag in FILE_META_REMOVE:
             if tag in file_meta:
                 del file_meta[tag]
+        file_meta.ImplementationClassUID = PYDICOM_IMPLEMENTATION_UID
+        file_meta.ImplementationVersionName = "DICOMGUARD_0.1"
         if "SOPInstanceUID" in ds and "MediaStorageSOPInstanceUID" in file_meta:
             file_meta.MediaStorageSOPInstanceUID = ds.SOPInstanceUID
     ds.preamble = bytes(128)

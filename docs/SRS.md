@@ -1,18 +1,26 @@
+# dicom-guard: Software Requirements Specification
+
+Version 0.1 (draft). Status: portfolio project, not validated for clinical or production use.
+
+Reference standard: DICOM PS3.15 2025e, Annex E, Basic Application Level Confidentiality Profile (Table E.1-1). The table is held in src/dicomguard/table_e1_1.csv; its provenance is recorded in src/dicomguard/table_e1_1.source.txt.
+
+## Requirements
+
 REQ-001: The tool shall remove every attribute that the DICOM Basic Application Level Confidentiality Profile marks for removal (action X) from the output file.
-Source: DICOM PS3.15 Annex E, Table E.1-1, Basic Application Level Confidentiality Profile.
+Source: DICOM PS3.15 2025e, Annex E, Table E.1-1, Basic Application Level Confidentiality Profile.
 Verification: Input a test file with synthetic values in attributes marked X. After anonymization, none of those attributes exist in the output file.
 
 REQ-002: For every date, time, patient name and patient ID attribute listed in the profile, the tool shall apply the action the profile assigns (remove, replace with an empty value, or replace with a dummy value) so that no original value remains in the output file.
-Source: DICOM PS3.15 Annex E, Table E.1-1, Basic Application Level Confidentiality Profile.
-Verification: Input a test file with synthetic values in the date, time, Patient's Name and Patient ID attributes. After anonymization, each is absent, empty, or different from its original value, and none equals the original.
+Source: DICOM PS3.15 2025e, Annex E, Table E.1-1, Basic Application Level Confidentiality Profile.
+Verification: Input a test file with synthetic values in the date, time, Patient's Name, Patient ID and related attributes listed in the profile. After anonymization, each is absent, empty, or different from its original value, and none equals the original.
 
 REQ-003: The tool shall apply the actions in REQ-001 and REQ-002 to every listed attribute wherever it appears, including inside sequence items at any nesting level.
 Source: DICOM PS3.15 2025e, Annex E.1.1 (conformance paragraph preceding Table E.1-1a: listed attributes must be protected or retained whether at the top level or embedded in a sequence item); Note 4 to step 2.
 Verification: Input a test file in which an attribute listed in the profile appears inside an item of a sequence the profile does not itself remove. After anonymization, that nested attribute is absent, empty, or different from its original value.
 
-REQ-004: The tool shall leave unchanged every attribute that the profile does not mark for removal, blanking, replacement, or UID remapping.
-Source: DICOM PS3.15 Annex E, Table E.1-1, Basic Application Level Confidentiality Profile.
-Verification: Input a test file containing attributes not marked for any action (for example, Rows, Columns and Modality). After anonymization, each of those attributes has the same value in the output file as in the input file.
+REQ-004: The tool shall leave unchanged every attribute that the profile does not mark for removal, blanking, replacement, or UID remapping, except as required by REQ-010, REQ-011, REQ-017 and REQ-019.
+Source: DICOM PS3.15 2025e, Annex E, Table E.1-1, Basic Application Level Confidentiality Profile.
+Verification: Input a test file containing attributes not marked for any action (for example Rows, Columns, Modality and Pixel Spacing). After anonymization, each of those attributes has the same value in the output file as in the input file.
 
 REQ-005: The tool shall write anonymized output to a separate file and shall not modify the input file.
 Source: Design rationale: preserve the integrity of the original data.
@@ -23,10 +31,10 @@ Source: Design rationale: image quality validation depends on unaltered pixel da
 Verification: Compare the pixel array of a test file before and after anonymization. The arrays are exactly equal (numpy.array_equal).
 
 REQ-007: The tool shall flag, in its output report, any file whose Burned In Annotation attribute indicates burned-in annotation or is missing, as requiring manual review.
-Source: DICOM PS3.15 Annex E.1.1, Step 2, Note 5, and Section E.3 (Clean Pixel Data Option). Design rationale: use of the Burned In Annotation attribute to flag files for manual review.
+Source: DICOM PS3.15 2025e, Annex E.1.1, Step 2, Note 5, and Section E.3 (Clean Pixel Data Option). Design rationale: use of the Burned In Annotation attribute to flag files for manual review.
 Verification: Input test files with the attribute set to YES, set to NO, and absent. The report flags the YES and absent files and does not flag the NO file.
 
-REQ-008: For the Study Instance UID, Series Instance UID, SOP Instance UID and Frame of Reference UID attributes, the tool shall replace each original UID with a new UID such that the same original UID always yields the same replacement, and different original UIDs yield different replacements.
+REQ-008: For the Study Instance UID, Series Instance UID, SOP Instance UID and Frame of Reference UID attributes, the tool shall replace each original UID with a new UID such that the same original UID always yields the same replacement, and different original UIDs yield different replacements. (Other UID attributes are covered by REQ-018.)
 Source: DICOM PS3.15 2025e, Annex E.1.1, Step 2, Note 3; action code U in Table E.1-1.
 Verification: Anonymize two test files from the same study that have different SOP Instance UIDs. In the outputs, the Study Instance UIDs are identical to each other and different from the original, and the SOP Instance UIDs differ from each other and from their originals.
 
@@ -50,7 +58,7 @@ REQ-013: For each .dcm file found, the tool shall record a result containing the
 Source: Design rationale: a batch run must neither abort on bad input nor skip files silently; per-file results make a run auditable.
 Verification: Anonymize a folder containing two valid .dcm files and one .dcm file whose content is plain text. The returned results list has three entries. The two valid files have status "ok"; the bad file has status "error" and a non-empty message. The output folder contains the two valid files and no file for the bad one.
 
-REQ-014: The tool shall provide a command-line interface, run as `python -m dicomguard INPUT_DIR OUTPUT_DIR`, that processes the input directory as specified in REQ-012 and REQ-013, writes the list of per-file results as JSON to report.json in the output directory, prints a one-line summary giving the number of files processed, ok, in error and needing manual review, and exits with status 0 if no file failed and 1 if at least one file failed.
+REQ-014: The tool shall provide a command-line interface, run as `python -m dicomguard INPUT_DIR OUTPUT_DIR`, that processes the input directory as specified in REQ-012 and REQ-013, writes the list of per-file results as JSON to report.json in the output directory, prints a one-line summary giving the number of files processed, ok, in error and needing manual review, and exits with status 0 if no file failed and 1 if at least one file failed. (Invalid directories are covered by REQ-015 and REQ-016.)
 Source: Design rationale: a batch tool needs a scriptable interface, a persistent record of each run, and an exit status that automated pipelines can act on.
 Verification: Run the interface on a folder of valid files and on a folder that also contains an unreadable .dcm file. In both runs report.json exists and holds one entry per .dcm file, and the printed summary shows the correct ok and error counts. The exit status is 0 for the first folder and 1 for the second.
 
@@ -68,11 +76,11 @@ Verification: Anonymize test files containing names, dates and times at the top 
 
 REQ-018: For every attribute listed in Table E.1-1 other than the repeating-group and private attributes, the tool shall apply the action that the table's Basic Profile code assigns: remove for X, X/D and X/Z/U*; replace with an empty value for Z, Z/D, X/Z and X/Z/D; replace with a new UID derived from the original for U; and, until REQ-020 is implemented, replace with an empty value for D. Repeating-group attributes ((50xx,xxxx), (60xx,3000) and (60xx,4000)) and private attributes shall be removed. The tool shall take these actions from the data file extracted from the standard (src/dicomguard/table_e1_1.csv), not from a hand-typed list.
 Source: DICOM PS3.15 2025e, Table E.1-1, Basic Application Level Confidentiality Profile; extraction recorded in src/dicomguard/table_e1_1.source.txt.
-Verification: For every row of the table whose attribute can be built in memory with a sample value, anonymize a dataset containing only that attribute. Rows with a remove action leave the attribute absent; rows with an empty-value action leave it absent or empty; rows with a UID action leave a different, non-empty value. The number of rows checked and skipped is reported by the test.
+Verification: For every row of the table whose attribute can be built in memory with a sample value, anonymize a dataset containing only that attribute. Rows with a remove action leave the attribute absent; rows with an empty-value action leave it absent or empty; rows with a UID action leave a different, non-empty value. The test fails if fewer than 640 rows were checked. The repeating-group attributes are checked by a separate test.
 
-REQ-019: The tool shall remove the Source Application Entity Title (0002,0016), Sending Application Entity Title (0002,0017), Receiving Application Entity Title (0002,0018), Private Information Creator UID (0002,0100) and Private Information (0002,0102) elements from the file meta header, shall write a 128-byte preamble consisting only of zero bytes, and shall keep every file meta element required to read the file.
-Source: DICOM PS3.15 2025e, Annex E.1.1, Step 7 (file meta information may identify the source; the preamble may contain arbitrary content).
-Verification: Anonymize a test file whose file meta header contains Source, Sending and Receiving Application Entity Titles and whose preamble is not all zero. In the output file, none of the five elements is present, the first 128 bytes are zero, and the Media Storage SOP Class UID and Transfer Syntax UID are still present.
+REQ-019: The tool shall remove the Source Application Entity Title (0002,0016), Sending Application Entity Title (0002,0017), Receiving Application Entity Title (0002,0018), Private Information Creator UID (0002,0100) and Private Information (0002,0102) elements from the file meta header; shall replace the Implementation Class UID and Implementation Version Name with values that identify this tool instead of the software that wrote the input file; shall write a 128-byte preamble consisting only of zero bytes; and shall keep every file meta element required to read the file.
+Source: DICOM PS3.15 2025e, Annex E.1.1, Step 7 (the file meta information, including the 128-byte preamble, is replaced with a description of the de-identifying application, because Application Entity Titles, implementation information and private information can leak identity).
+Verification: Anonymize a test file whose file meta header contains the five elements above, whose Implementation Class UID differs from this tool's, and whose preamble is not all zero. In the output file, none of the five elements is present, the first 128 bytes are zero, the Media Storage SOP Class UID and Transfer Syntax UID are still present, the Implementation Version Name identifies this tool, and the Implementation Class UID differs from the input's.
 
 ## Out of scope and known limitations
 
@@ -80,7 +88,8 @@ Verification: Anonymize a test file whose file meta header contains Source, Send
 - The tool implements the Basic Application Level Confidentiality Profile only. It does not implement any of the Retain or Clean options (for example, Retain Institution Identity or Clean Pixel Data).
 - Actions come from table_e1_1.csv (PS3.15 2025e). The table is not read from the standard at run time. Moving to a new edition means re-running tools/extract_table.py and reviewing the differences.
 - Rows with action D (93 rows) are currently replaced with an empty value instead of a dummy value (until REQ-020). This deviates from the table for those rows, and some output files may be rejected by strict validators.
-- File meta elements not listed in REQ-019 (for example Implementation Class UID and Implementation Version Name, which identify the software that wrote the original file) are retained.
+- File meta elements other than those named in REQ-019 are retained. DICOMDIR files and group 0004 elements (Annex E.1.1, step 9) are not handled.
+- The tool does not create an Encrypted Attributes Sequence, so the original values cannot be recovered from the output.
 - Free-text attributes that the table does not list may contain identifying text. The tool does not scan them.
 - Replacement UIDs are derived from the original UID without a secret key. A person who already knows an original UID can recompute its replacement.
 - The table-driven test checks each attribute on its own, in memory, with a synthetic value. Real files may combine attributes in ways it does not exercise.
