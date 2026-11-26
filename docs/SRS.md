@@ -86,6 +86,18 @@ REQ-020: For every attribute whose Table E.1-1 Basic Profile code is D, the tool
 Source: DICOM PS3.15 2025e, Table E.1-1a (code D: a non-zero length value that may be a dummy and is consistent with the VR); Annex E.1.1 Step 2, Notes 1 and 2 (dummy values may be needed for Type 1 attributes, and the standard mandates no particular value); Annex E.1.3 (a conformance statement describes how dummy values are generated); Note 13 following Table E.1-1a (attributes not defined for the IOD may be removed).
 Verification: Anonymize a dataset containing D attributes of several value representations and a D attribute that is a sequence. In the output, each non-sequence attribute holds its placeholder (or, for a UID, a derived UID that differs from the original and is the same on a second run), and the sequence is absent. The table-driven test of REQ-018 checks that every D row ends up non-empty and different from its input, and that sequence-valued rows are absent.
 
+REQ-021: For a set of slices, the tool shall compute each slice's position as the projection of its Image Position (Patient) onto the normal of its Image Orientation (Patient), and shall report the number of slices, the median spacing, each gap (the position of the slice before it and the estimated number of missing slices) and the number of duplicate positions. The set shall be marked not ok if any spacing exceeds the median by more than 10% or if two slices share a position.
+Source: Design rationale: missing or duplicated slices corrupt volumetric analysis. The 10% tolerance is a design parameter, not a clinical requirement.
+Verification: Check sets of positions that are regular, unordered, with one gap, with a double gap, with a duplicate, with spacing variation inside the tolerance and with spacing variation outside it, and check the positions of an axial and a coronal slice and of the sample file. Results match the expected ok flag, gaps and duplicate counts.
+
+REQ-022: The tool shall compute the contrast range of an image as the difference between its 99th and 1st percentile pixel values after applying Rescale Slope and Rescale Intercept, and shall mark an image not ok if that range is below 50.
+Source: Design rationale: a flat or near-flat image carries no usable information for downstream analysis. The threshold of 50 is a design parameter, not clinically validated.
+Verification: A flat image and an image with a single extreme pixel are not ok; an image with a wide range is ok; rescaling of the sample file matches its stored slope and intercept; the sample CT slice is ok.
+
+REQ-023: The tool shall estimate the noise standard deviation of a 2-D image with Immerkaer's fast estimator, compute the ratio of the contrast range to that estimate, and mark the image not ok if the ratio is below 8. An image whose noise estimate is zero shall be ok. Images smaller than 3 x 3 pixels or not two-dimensional shall be rejected with ValueError.
+Source: J. Immerkaer, "Fast noise variance estimation", Computer Vision and Image Understanding 64(2), 1996. Design rationale for the ratio and the threshold of 8 (pure noise scores about 4.7).
+Verification: The estimate is within 10% of the known noise added to a synthetic image; a noise-free gradient has an estimate of zero and is ok; an image of pure noise is not ok; a clean image is ok; a 2 x 2 image raises ValueError; the sample CT slice is ok.
+
 ## Out of scope and known limitations
 
 - The tool does not detect or remove burned-in text in pixel data. It flags files for manual review.
