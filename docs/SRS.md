@@ -113,3 +113,6 @@ Verification: The estimate is within 10% of the known noise added to a synthetic
 - Files without a .dcm extension are not processed, even if they contain valid DICOM data.
 - The command-line interface has no options for the report location.
 - The overwrite check compares resolved paths. It does not detect an output location that reaches the input folder through a path alias the operating system does not resolve, such as some network shares. An output folder that contains the input folder is permitted.
+- The quality thresholds (10% spacing tolerance, contrast range 50, range-to-noise ratio 8) are design parameters chosen for this portfolio project. They are not clinically validated and may not suit other modalities.
+- The noise estimate comes from a single image and responds to sharp edges, so it can overstate noise in images with strong structure. The range-to-noise ratio is an indicator and not a calibrated signal-to-noise ratio.
+- The quality checks are tested with synthetic images and one sample CT slice. They are not yet connected to the command-line interface.

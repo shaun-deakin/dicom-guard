@@ -13,3 +13,4 @@ Observed while building and testing dicom-guard. Each item needs a hazard, a cau
 9. The table changes between standard editions. New attributes may be unknown to the installed pydicom dictionary (39 rows were unknown in testing).
 10. Combinations of retained attributes (manufacturer, model, acquisition parameters) may still allow re-identification. Not assessed.
 11. The tool does not retain a recoverable link to the original data (no Encrypted Attributes Sequence).
+12. Quality thresholds are uncalibrated. A passing result may be misread as clinical image quality, and a failing result may reject usable images.
