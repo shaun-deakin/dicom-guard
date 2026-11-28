@@ -541,3 +541,116 @@ def test_req020_dummy_values_by_type():
     assert ds1[0x006A0003].value == ds2[0x006A0003].value
     # 3. ds1: Content Sequence (0x0040A730) is absent
     assert 0x0040A730 not in ds1
+
+def make_series_folder(tmp_path, z_positions):
+    folder = tmp_path / "series_in"
+    folder.mkdir()
+    for index, z in enumerate(z_positions):
+        ds = pydicom.dcmread(get_testdata_file("CT_small.dcm"))
+        ds.ImagePositionPatient = [-158.135803, -179.035797, z]
+        ds.SOPInstanceUID = generate_uid()
+        ds.InstanceNumber = index + 1
+        ds.save_as(folder / f"slice{index:03d}.dcm")
+    return folder
+
+
+def test_req024_results_carry_series_and_quality(tmp_path):
+    # Arrange
+    in_dir = make_series_folder(tmp_path, [0, 5, 10])
+    original_series = pydicom.dcmread(in_dir / "slice000.dcm").SeriesInstanceUID
+    out_dir = tmp_path / "out"
+
+    # Act
+    results = anonymize_directory(in_dir, out_dir)
+
+    # Assert
+    # 1. three results, every one with status "ok"
+    assert len(results) == 3
+    assert all(r["status"] == "ok" for r in results)
+    # 2. the three series_uid values are identical, not empty, and different from original_series
+    assert len(set(r["series_uid"] for r in results)) == 1
+    assert all(r["series_uid"] for r in results)
+    assert results[0]["series_uid"] != original_series
+    # 3. sorted slice_position values are [0.0, 5.0, 10.0]
+    assert [r["slice_position"] for r in results] == [0.0, 5.0, 10.0]
+    # 4. every result["quality"] has the keys "contrast" and "noise"
+    for r in results:
+        assert "contrast" in r["quality"]
+        assert "noise" in r["quality"]
+
+def test_req024_file_without_pixel_data_is_not_an_error(tmp_path):
+    # Arrange
+    folder = tmp_path / "in"
+    folder.mkdir()
+    ds = pydicom.dcmread(get_testdata_file("CT_small.dcm"))
+    del ds.PixelData
+    ds.save_as(folder / "no_pixels.dcm")
+    out_dir = tmp_path / "out"
+
+    # Act
+    results = anonymize_directory(folder, out_dir)
+
+    # Assert
+    # 1. one result, with status "ok" and quality None
+    assert len(results) == 1
+    assert results[0]["status"] == "ok"
+    assert results[0]["quality"] is None
+    # 2. the output file out_dir / "no_pixels.dcm" exists
+    assert (out_dir / "no_pixels.dcm").exists()
+
+
+
+def test_req024_undecodable_pixels_do_not_block_anonymization(tmp_path):
+    # Arrange
+    folder = tmp_path / "in"
+    folder.mkdir()
+    ds = pydicom.dcmread(get_testdata_file("CT_small.dcm"))
+    ds.PixelData = ds.PixelData[:100]
+    ds.save_as(folder / "truncated.dcm")
+    out_dir = tmp_path / "out"
+
+    # Act
+    results = anonymize_directory(folder, out_dir)
+
+    # Assert
+    # 1. one result, with status "ok", whose quality dictionary has an "error" key
+    assert len(results) == 1
+    assert results[0]["status"] == "ok"
+    assert "error" in results[0]["quality"]
+    # 2. the output file exists and its PatientName is blank
+    out_path = out_dir / "truncated.dcm"
+    assert out_path.exists()
+    ds_out = pydicom.dcmread(out_path)
+    assert ds_out.PatientName == ""
+
+
+@pytest.mark.parametrize("z_positions, problems", [
+    ([0, 5, 10, 15], 0),
+    ([0, 5, 10, 20, 25], 1),
+])
+def test_req025_cli_reports_series_and_keeps_exit_status(tmp_path, capsys, z_positions, problems):
+    # Arrange
+    in_dir = make_series_folder(tmp_path, z_positions)
+    out_dir = tmp_path / "out"
+
+    # Act
+    code = main([str(in_dir), str(out_dir)])
+    printed = capsys.readouterr().out
+
+    # Assert
+    # 1. the exit code is 0 in both cases
+    assert code == 0
+    # 2. series_report.json in out_dir loads as a list with one entry; its "slices" is len(z_positions)
+    #    and its "ok" is True when problems == 0 and False otherwise
+    report_path = out_dir / "series_report.json"
+    assert report_path.exists()
+    with report_path.open() as f:
+        report = json.load(f)
+    assert isinstance(report, list)
+    assert len(report) == 1
+    series_entry = report[0]
+    assert series_entry["slices"] == len(z_positions)
+    assert series_entry["ok"] is (problems == 0)
+    # 3. printed contains f"Quality: 1 series ({problems} with slice problems)" and "0 images flagged"
+    assert f"Quality: 1 series ({problems} with slice problems)" in printed
+    assert "0 images flagged" in printed

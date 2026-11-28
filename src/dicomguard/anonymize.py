@@ -4,6 +4,7 @@ import pydicom
 from pydicom.uid import generate_uid, PYDICOM_IMPLEMENTATION_UID
 
 from dicomguard.profile_table import action_for
+from dicomguard.quality import describe_image
 
 SWEPT_VRS = ("PN", "DA", "TM", "DT")
 FILE_META_REMOVE = (0x00020016, 0x00020017, 0x00020018, 0x00020100, 0x00020102)
@@ -68,6 +69,7 @@ def anonymize_dataset(ds):
 def anonymize_file(input_path, output_path):
     ds = pydicom.dcmread(input_path)
     report = anonymize_dataset(ds)
+    report.update(describe_image(ds))
     ds.save_as(output_path)
     return report
 
@@ -83,8 +85,7 @@ def anonymize_directory(input_dir, output_dir):
         target.parent.mkdir(parents=True, exist_ok=True)
         try:
             report = anonymize_file(path, target)
-            results.append({"file": relative.as_posix(), "status": "ok",
-                            "manual_review": report["manual_review"]})
+            results.append({"file": relative.as_posix(), "status": "ok", **report})
         except Exception as error:
             results.append({"file": relative.as_posix(), "status": "error", "message": str(error)})
     return results

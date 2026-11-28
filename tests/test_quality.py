@@ -7,10 +7,12 @@ from pydicom.dataset import Dataset
 from dicomguard.quality import (
     check_contrast,
     check_noise,
+    check_series,
     check_slice_spacing,
     estimate_noise,
     rescaled_pixels,
     slice_position,
+    summarize_quality,
 )
 
 
@@ -129,3 +131,47 @@ def test_sample_ct_slice_passes_quality_checks():
     noise = check_noise(pixels)
     assert contrast["ok"], contrast
     assert noise["ok"], noise
+
+GOOD = {"contrast": {"contrast_range": 900.0, "ok": True},
+        "noise": {"noise": 5.0, "range_to_noise": 180.0, "ok": True}}
+FLAT = {"contrast": {"contrast_range": 0.0, "ok": False},
+        "noise": {"noise": 0.0, "range_to_noise": None, "ok": True}}
+
+
+def ok_entry(name, uid, position, quality=GOOD):
+    return {"file": name, "status": "ok", "series_uid": uid,
+            "slice_position": position, "quality": quality}
+
+
+# REQ-025: series results and summary
+
+def test_req025_check_series_groups_by_series_uid():
+    results = [
+        ok_entry("a", "S1", 0), ok_entry("b", "S1", 5), ok_entry("c", "S1", 10),
+        ok_entry("d", "S1", 20), ok_entry("e", "S1", 25),
+        ok_entry("f", "S2", 0), ok_entry("g", "S2", 5),
+        {"file": "bad", "status": "error", "message": "x"},
+        ok_entry("h", None, None),
+    ]
+    series = check_series(results)
+    assert [s["series_uid"] for s in series] == ["S1", "S2"]
+    assert series[0]["slices"] == 5
+    assert series[0]["ok"] is False
+    assert series[0]["gaps"] == [{"after": 10.0, "missing": 1}]
+    assert series[1]["slices"] == 2
+    assert series[1]["ok"] is True
+
+
+def test_req025_summary_counts():
+    results = [
+        ok_entry("a", "S1", 0),
+        ok_entry("b", "S1", 5, quality=FLAT),
+        {"file": "c", "status": "ok", "series_uid": None, "slice_position": None, "quality": None},
+        {"file": "d", "status": "ok", "series_uid": "S1", "slice_position": 10, "quality": {"error": "x"}},
+        {"file": "e", "status": "error", "message": "m"},
+    ]
+    series = check_series(results)
+    assert summarize_quality(results, series) == {
+        "series": 1, "series_with_problems": 0,
+        "images_flagged": 1, "images_not_checked": 2,
+    }

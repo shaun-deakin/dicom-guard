@@ -68,3 +68,56 @@ def check_noise(pixels, minimum=MIN_RANGE_TO_NOISE):
     ratio = None if sigma < 1e-9 else value / sigma
     return {"noise": sigma, "range_to_noise": ratio,
             "ok": ratio is None or ratio >= minimum}
+
+def assess_image(ds):
+    """Contrast and noise checks for an image dataset, or None if it has no pixel data."""
+    if "PixelData" not in ds:
+        return None
+    pixels = rescaled_pixels(ds)
+    if pixels.ndim != 2:
+        return {"error": "only single-frame greyscale images are checked"}
+    return {"contrast": check_contrast(pixels), "noise": check_noise(pixels)}
+
+
+def describe_image(ds):
+    """What the batch report records about one anonymized image. Never raises."""
+    series_uid = ds.get("SeriesInstanceUID")
+    try:
+        position = slice_position(ds)
+    except (AttributeError, TypeError, ValueError):
+        position = None
+    try:
+        quality = assess_image(ds)
+    except Exception as error:
+        quality = {"error": f"{type(error).__name__}: {str(error)[:200]}"}
+    return {"series_uid": str(series_uid) if series_uid else None,
+            "slice_position": position,
+            "quality": quality}
+
+
+def check_series(results):
+    positions = {}
+    for entry in results:
+        uid = entry.get("series_uid")
+        position = entry.get("slice_position")
+        if entry.get("status") == "ok" and uid is not None and position is not None:
+            positions.setdefault(uid, []).append(position)
+    return [{"series_uid": uid, **check_slice_spacing(values)}
+            for uid, values in sorted(positions.items())]
+
+
+def summarize_quality(results, series):
+    flagged = 0
+    not_checked = 0
+    for entry in results:
+        if entry.get("status") != "ok":
+            continue
+        quality = entry.get("quality")
+        if not quality or "error" in quality:
+            not_checked += 1
+        elif not quality["contrast"]["ok"] or not quality["noise"]["ok"]:
+            flagged += 1
+    return {"series": len(series),
+            "series_with_problems": sum(1 for s in series if not s["ok"]),
+            "images_flagged": flagged,
+            "images_not_checked": not_checked}

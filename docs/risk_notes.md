@@ -14,3 +14,4 @@ Observed while building and testing dicom-guard. Each item needs a hazard, a cau
 10. Combinations of retained attributes (manufacturer, model, acquisition parameters) may still allow re-identification. Not assessed.
 11. The tool does not retain a recoverable link to the original data (no Encrypted Attributes Sequence).
 12. Quality thresholds are uncalibrated. A passing result may be misread as clinical image quality, and a failing result may reject usable images.
+13. Exit status 0 does not mean quality-approved. Quality findings are written to report.json and series_report.json and printed, but they do not change the exit status. An automated pipeline that checks only the status could pass flagged data downstream.
