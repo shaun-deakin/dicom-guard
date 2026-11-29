@@ -15,3 +15,4 @@ Observed while building and testing dicom-guard. Each item needs a hazard, a cau
 11. The tool does not retain a recoverable link to the original data (no Encrypted Attributes Sequence).
 12. Quality thresholds are uncalibrated. A passing result may be misread as clinical image quality, and a failing result may reject usable images.
 13. Exit status 0 does not mean quality-approved. Quality findings are written to report.json and series_report.json and printed, but they do not change the exit status. An automated pipeline that checks only the status could pass flagged data downstream.
+14. Output file and folder names are copied from the input and may contain patient names or IDs (REQ-012); report.json repeats them. See R5 in docs/risk_analysis.md.

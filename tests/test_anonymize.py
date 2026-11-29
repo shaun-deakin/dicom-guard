@@ -460,7 +460,7 @@ def test_req017_no_names_dates_times_remain(tmp_path, builder):
     # 2. leaks() on it returns an empty list
     assert leaks(ds_out) == []
 
-def test_anonymize_dataset_in_memory():
+def test_req002_req007_req010_dataset_in_memory():
     # Arrange
     ds = Dataset()
     ds.PatientName = "Secret^Name"

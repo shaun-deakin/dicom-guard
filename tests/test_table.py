@@ -25,21 +25,21 @@ def load_rows():
     ("(0020,000D)", "U"),       # Study Instance UID
     ("(0008,1140)", "X/Z/U*"),  # Referenced Image Sequence
 ])
-def test_table_known_rows(tag, expected_code):
+def test_req018_table_known_rows(tag, expected_code):
     codes = {row["tag"]: row["basic_profile"] for row in load_rows()}
     assert codes[tag] == expected_code
 
 
-def test_table_has_expected_size():
+def test_req018_table_has_expected_size():
     assert len(load_rows()) >= 600
 
 
-def test_table_codes_are_valid():
+def test_req018_table_codes_are_valid():
     for row in load_rows():
         assert row["basic_profile"] in ACTION_CODES, row
 
 
-def test_table_cells_are_clean():
+def test_req018_table_cells_are_clean():
     for row in load_rows():
         for value in row.values():
             assert "\u200b" not in value

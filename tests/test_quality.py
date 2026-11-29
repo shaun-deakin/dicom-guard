@@ -124,7 +124,7 @@ def test_req023_too_small_image_is_rejected():
         estimate_noise(np.zeros((2, 2)))
 
 
-def test_sample_ct_slice_passes_quality_checks():
+def test_req022_req023_sample_ct_slice_passes():
     ds = pydicom.dcmread(get_testdata_file("CT_small.dcm"))
     pixels = rescaled_pixels(ds)
     contrast = check_contrast(pixels)

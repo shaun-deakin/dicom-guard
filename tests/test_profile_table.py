@@ -26,11 +26,11 @@ from dicomguard.profile_table import TABLE_PATH, CODE_TO_ACTION, action_for
     (0x00280010, None),       # Rows: not in the table
     (0x00280030, None),       # Pixel Spacing: not in the table
 ])
-def test_action_for(tag, expected):
+def test_req018_action_for(tag, expected):
     assert action_for(tag) == expected
 
 
-def test_every_code_in_the_table_has_an_action():
+def test_req018_every_code_has_an_action():
     with TABLE_PATH.open(newline="", encoding="utf-8") as f:
         codes = {row["basic_profile"] for row in csv.DictReader(f)}
     assert codes <= set(CODE_TO_ACTION)
