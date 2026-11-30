@@ -37,6 +37,8 @@ Requirements: 25. Linked test functions: 50.
 - `test_traceability.py::test_requirements_are_parsed`
 - `test_traceability.py::test_gaps_are_reported`
 - `test_traceability.py::test_repository_traceability_is_complete_and_current`
+- `test_verification_report.py::test_junit_results_are_parsed`
+- `test_verification_report.py::test_report_verdict_follows_the_results`
 
 ## Check result
 

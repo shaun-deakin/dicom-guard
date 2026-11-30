@@ -3,3 +3,6 @@ __pycache__/
 .pytest_cache/
 scratch/
 .DS_Store
+build/
+demo/
+*.egg-info/
