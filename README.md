@@ -1,5 +1,7 @@
 # dicom-guard
 
+[![CI](https://github.com/shaun-deakin/dicom-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/shaun-deakin/dicom-guard/actions/workflows/ci.yml)
+
 De-identification of DICOM files according to the DICOM PS3.15 Basic Application Level Confidentiality Profile, with image quality checks and a requirements-to-tests evidence trail.
 
 > **Status: portfolio project, v0.1.0.** Not validated for clinical or production use. It does not guarantee de-identification: read [Known limitations](#known-limitations) before using it on any real data.
@@ -36,6 +38,17 @@ Processed 1 files: 1 ok, 0 error, 1 need manual review
 Quality: 1 series (0 with slice problems), 0 images flagged, 0 not checked
 ```
 
+## Run with Docker
+
+```
+docker build -t dicom-guard .
+docker run --rm --user "$(id -u):$(id -g)" \
+  -v "$PWD/in:/data/in:ro" -v "$PWD/out:/data/out" \
+  dicom-guard /data/in /data/out
+```
+
+The input folder is mounted read-only. `--user` makes the output files belong to you instead of root. The output folder must exist.
+
 ## Output and exit status
 
 - De-identified files, at the same relative paths as the input files.
@@ -55,6 +68,7 @@ Quality: 1 series (0 with slice problems), 0 images flagged, 0 not checked
 - `python tools/traceability.py --check` fails if a requirement has no test or a test names a requirement that does not exist.
 - `python tools/verification_report.py` runs the tests and writes a report with the commit, environment and results.
 - The tests use synthetic data and the sample file that ships with pydicom. No patient data is included.
+- Every push and pull request runs the traceability check, the full test suite and a container smoke test in GitHub Actions. The verification report is attached to each run as an artifact.
 
 To run the tests:
 

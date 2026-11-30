@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Traceability check
+        run: python tools/traceability.py --check
+      - name: Tests
+        run: pytest
+      - name: Verification report
+        run: python tools/verification_report.py build/verification_report.md
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: verification-report
+          path: build/verification_report.md
+
+  container:
+    runs-on: ubuntu-latest
+    needs: verify
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build image
+        run: docker build --label org.opencontainers.image.revision="$GITHUB_SHA" -t dicom-guard .
+      - name: Smoke test
+        run: |
+          mkdir -p smoke/in smoke/out
+          USER_ID="$(id -u):$(id -g)"
+          docker run --rm --user "$USER_ID" --entrypoint python -v "$PWD/smoke:/data" dicom-guard -c "import shutil; from pydicom.data import get_testdata_file; shutil.copy(get_testdata_file('CT_small.dcm'), '/data/in/a.dcm')"
+          docker run --rm --user "$USER_ID" -v "$PWD/smoke/in:/data/in:ro" -v "$PWD/smoke/out:/data/out" dicom-guard /data/in /data/out
+          docker run --rm --entrypoint python -v "$PWD/smoke/out:/data/out:ro" dicom-guard -c "import pydicom; ds = pydicom.dcmread('/data/out/a.dcm'); assert str(ds.PatientName) == ''; assert ds.PatientIdentityRemoved == 'YES'"
+          test -f smoke/out/report.json
+          test -f smoke/out/series_report.json
