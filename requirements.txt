@@ -3,7 +3,7 @@ iniconfig==2.1.0
 numpy==2.0.2
 packaging==26.3
 pluggy==1.6.0
-pydicom==2.4.4
+pydicom==3.0.2
 Pygments==2.21.0
 pytest==8.4.2
 tomli==2.5.0
